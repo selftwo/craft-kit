@@ -1,0 +1,177 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HOST="127.0.0.1"
+PORT="${PORT:-8798}"
+URL="http://${HOST}:${PORT}"
+PID_FILE="${ROOT_DIR}/.kit.pid"
+LOG_FILE="${ROOT_DIR}/.kit.log"
+
+usage() {
+  cat <<EOF
+craft-kit — offline-first showcase, invariants, and scaffolder launcher
+
+Usage:
+  ./kit start [--foreground]   Start the local showcase server (default: detached on ${URL})
+  ./kit stop                   Stop the detached showcase server
+  ./kit status                 Report whether the showcase server is running
+  ./kit check [args...]        Run repository invariant checks (craft-check)
+  ./kit test [args...]         Run the Node.js unit test suite (node --test)
+  ./kit init <app> [options]   Scaffold a new standalone offline app (craft-init)
+  ./kit help                   Show this help message
+
+Environment:
+  PORT                         Loopback port (default: 8798)
+EOF
+}
+
+read_pid() {
+  if [[ -f "${PID_FILE}" ]]; then
+    tr -d '[:space:]' < "${PID_FILE}"
+  fi
+}
+
+is_running() {
+  local pid
+  pid="$(read_pid || true)"
+  [[ -n "${pid}" ]] && kill -0 "${pid}" 2>/dev/null
+}
+
+is_healthy() {
+  curl -sf "${URL}/api/health" >/dev/null 2>&1
+}
+
+cmd_start() {
+  local foreground=0
+  for arg in "$@"; do
+    case "${arg}" in
+      --foreground|-f) foreground=1 ;;
+      --help|-h) usage; return 0 ;;
+      *)
+        echo "craft-kit: unknown start option: ${arg}" >&2
+        return 1
+        ;;
+    esac
+  done
+
+  if [[ "${foreground}" -eq 1 ]]; then
+    cd "${ROOT_DIR}"
+    exec env PORT="${PORT}" node "${ROOT_DIR}/showcase/server.mjs"
+  fi
+
+  if is_running && is_healthy; then
+    echo "craft-kit showcase already running at ${URL} (pid $(read_pid))"
+    return 0
+  fi
+
+  if [[ -f "${PID_FILE}" ]] && ! is_running; then
+    rm -f "${PID_FILE}"
+  fi
+
+  cd "${ROOT_DIR}"
+  nohup env PORT="${PORT}" node "${ROOT_DIR}/showcase/server.mjs" > "${LOG_FILE}" 2>&1 < /dev/null &
+  local pid=$!
+  echo "${pid}" > "${PID_FILE}"
+
+  local attempt=0
+  while [[ "${attempt}" -lt 50 ]]; do
+    if is_healthy; then
+      echo "craft-kit showcase running at ${URL} (pid ${pid})"
+      return 0
+    fi
+    if ! kill -0 "${pid}" 2>/dev/null; then
+      rm -f "${PID_FILE}"
+      echo "craft-kit showcase exited early. Recent log:" >&2
+      tail -n 20 "${LOG_FILE}" >&2 || true
+      return 1
+    fi
+    sleep 0.1
+    attempt=$((attempt + 1))
+  done
+
+  echo "craft-kit showcase started (pid ${pid}) but did not pass health check within 5s." >&2
+  tail -n 20 "${LOG_FILE}" >&2 || true
+  return 1
+}
+
+cmd_stop() {
+  if ! [[ -f "${PID_FILE}" ]]; then
+    echo "craft-kit showcase is not running."
+    return 0
+  fi
+
+  local pid
+  pid="$(read_pid || true)"
+  if [[ -z "${pid}" ]] || ! kill -0 "${pid}" 2>/dev/null; then
+    rm -f "${PID_FILE}"
+    echo "craft-kit showcase is not running (removed stale pid file)."
+    return 0
+  fi
+
+  kill "${pid}" 2>/dev/null || true
+  local attempt=0
+  while [[ "${attempt}" -lt 30 ]]; do
+    if ! kill -0 "${pid}" 2>/dev/null; then
+      rm -f "${PID_FILE}"
+      echo "craft-kit showcase stopped (pid ${pid})."
+      return 0
+    fi
+    sleep 0.1
+    attempt=$((attempt + 1))
+  done
+
+  kill -9 "${pid}" 2>/dev/null || true
+  rm -f "${PID_FILE}"
+  echo "craft-kit showcase force-stopped (pid ${pid})."
+}
+
+cmd_status() {
+  if is_running; then
+    local pid
+    pid="$(read_pid)"
+    if is_healthy; then
+      echo "craft-kit showcase running at ${URL} (pid ${pid})"
+    else
+      echo "craft-kit showcase process running (pid ${pid}), health check pending at ${URL}"
+    fi
+  else
+    echo "craft-kit showcase stopped (${URL})"
+  fi
+}
+
+cmd="${1:-help}"
+if [[ "$#" -gt 0 ]]; then
+  shift
+fi
+
+case "${cmd}" in
+  start) cmd_start "$@" ;;
+  stop) cmd_stop ;;
+  status) cmd_status ;;
+  check) exec node "${ROOT_DIR}/packages/harness/check-invariants.mjs" "${ROOT_DIR}" "$@" ;;
+  test)
+    cd "${ROOT_DIR}"
+    if [[ "$#" -eq 0 ]]; then
+      exec npm test
+    fi
+    has_test_path=0
+    for arg in "$@"; do
+      if [[ "${arg}" != -* ]]; then
+        has_test_path=1
+        break
+      fi
+    done
+    if [[ "${has_test_path}" -eq 1 ]]; then
+      exec node --test "$@"
+    fi
+    exec node --test "$@" test/prefs.test.mjs test/trace-store.test.mjs test/check-invariants.test.mjs test/craft-init.test.mjs
+    ;;
+  init) exec node "${ROOT_DIR}/packages/harness/bin/craft-init.mjs" "$@" ;;
+  help|-h|--help) usage ;;
+  *)
+    echo "craft-kit: unknown command '${cmd}'" >&2
+    usage >&2
+    exit 1
+    ;;
+esac

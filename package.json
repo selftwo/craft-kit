@@ -1,0 +1,33 @@
+{
+  "name": "craft-kit",
+  "version": "0.1.0",
+  "description": "Zero-bloat, offline-first reusable Component, CLI, Trace & Invariants spine for solo consultants, AI product builders, and lean agencies.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "bin": {
+    "craft-init": "./packages/harness/bin/craft-init.mjs",
+    "craft-check": "./packages/harness/check-invariants.mjs"
+  },
+  "scripts": {
+    "start": "node showcase/server.mjs",
+    "check": "node packages/harness/check-invariants.mjs .",
+    "test": "node --test test/prefs.test.mjs test/trace-store.test.mjs test/check-invariants.test.mjs test/craft-init.test.mjs",
+    "test:e2e": "node test/e2e.mjs"
+  },
+  "keywords": [
+    "design-tokens",
+    "ui-primitives",
+    "zero-dependency",
+    "offline-first",
+    "invariants",
+    "sqlite-traces",
+    "command-palette",
+    "reader-annotator"
+  ]
+}

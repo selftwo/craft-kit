@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-density="comfortable" data-motion="on">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>craft-kit — Offline Kitchen-Sink &amp; Consulting Playbook</title>
+  <link rel="stylesheet" href="/packages/tokens/tokens.css">
+  <link rel="stylesheet" href="/packages/tokens/base.css">
+  <link rel="stylesheet" href="/packages/tokens/density-motion.css">
+  <link rel="stylesheet" href="/packages/primitives/primitives.css">
+  <link rel="stylesheet" href="./showcase.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="ck-topbar">
+    <div class="ck-topbar-inner">
+      <div class="ck-brand">
+        <span class="ck-brand-mark">craft-kit</span>
+        <span class="ck-live-dot" aria-hidden="true" title="Motion live indicator"></span>
+        <span class="badge" data-tone="pos">Offline Ready</span>
+        <span class="ck-brand-sep" aria-hidden="true"></span>
+        <span class="ck-brand-sub">Consulting &amp; AI Product Spine</span>
+      </div>
+      <div class="ck-topbar-actions">
+        <button type="button" id="prefs-status-pill" class="ck-prefs-pill" title="Open workspace preferences">
+          Light · Comfortable · Motion ON
+        </button>
+        <button type="button" class="btn" data-testid="open-palette-btn" aria-keyshortcuts="Control+K">
+          Palette <span class="kbd">Ctrl+K</span>
+        </button>
+        <button type="button" class="btn btn-primary" data-testid="open-drawer-btn" aria-keyshortcuts="Control+Shift+L">
+          Prefs <span class="kbd">Ctrl+Shift+L</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="ck-shell">
+    <nav class="ck-nav-row" aria-label="Showcase sections">
+      <div class="tabs" role="tablist" id="section-tabs">
+        <button type="button" class="tab" role="tab" data-tab="all" aria-selected="true">
+          All <span class="tab-count">5</span>
+        </button>
+        <button type="button" class="tab" role="tab" data-tab="reader" aria-selected="false">
+          Reader
+        </button>
+        <button type="button" class="tab" role="tab" data-tab="diff" aria-selected="false">
+          Diff &amp; Traces
+        </button>
+        <button type="button" class="tab" role="tab" data-tab="invariants" aria-selected="false">
+          Invariants
+        </button>
+        <button type="button" class="tab" role="tab" data-tab="controls" aria-selected="false">
+          Controls
+        </button>
+        <button type="button" class="tab" role="tab" data-tab="scaffold" aria-selected="false">
+          Scaffold
+        </button>
+      </div>
+    </nav>
+
+    <section class="kpis" aria-label="Live workspace metrics">
+      <article class="kpi-card">
+        <span class="kpi-label">Invariants</span>
+        <span class="kpi-value tnum" id="kpi-invariants-value">—</span>
+        <span class="kpi-delta tnum" id="kpi-invariants-delta" data-tone="pos">Checking live rules…</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Bundle Footprint</span>
+        <span class="kpi-value tnum" id="kpi-bundle-value">—</span>
+        <span class="kpi-delta tnum" id="kpi-bundle-delta">Measuring packages + showcase…</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Offline Network</span>
+        <span class="kpi-value tnum" id="kpi-network-value">0 external</span>
+        <span class="kpi-delta tnum" id="kpi-network-delta" data-tone="pos">127.0.0.1:8798 · Loopback only</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Workspace Mode</span>
+        <span class="kpi-value tnum" id="kpi-mode-value">Comfortable · 42px</span>
+        <span class="kpi-delta" id="kpi-mode-delta">Light · Motion ON</span>
+      </article>
+    </section>
+
+    <!-- Section 1: Reader & Annotator -->
+    <section id="reader-section" class="ck-section" data-section="reader" data-testid="reader-section">
+      <div class="ck-section-head">
+        <div class="ck-section-title-group">
+          <span class="ck-section-kicker">01 · Reader &amp; Annotator</span>
+          <h2 class="ck-section-title">Just-in-Time Consulting Brief Reader</h2>
+          <p class="ck-section-desc">Scan/Full compression, FNV-1a content-hash freshness, persisted inline directives, and JSON/Markdown agent handoff.</p>
+        </div>
+        <div class="ck-section-actions">
+          <button type="button" class="btn" id="simulate-doc-update" data-testid="simulate-doc-update">
+            Simulate doc update
+          </button>
+          <button type="button" class="btn btn-ghost" id="reset-doc-btn">
+            Reset brief
+          </button>
+        </div>
+      </div>
+      <div id="reader-mount"></div>
+    </section>
+
+    <!-- Section 2: Signals Strip, First-Divergence Diff & SQLite FTS5 Traces -->
+    <section id="diff-section" class="ck-section" data-section="diff" data-testid="diff-section">
+      <div class="ck-section-head">
+        <div class="ck-section-title-group">
+          <span class="ck-section-kicker">02 · Traces &amp; Diff</span>
+          <h2 class="ck-section-title">Signals Strip, First-Divergence Diff &amp; SQLite FTS5 Traces</h2>
+          <p class="ck-section-desc">Live run comparison from <code>node:sqlite</code> with FTS5 full-text search and automatic secret redaction.</p>
+        </div>
+      </div>
+
+      <div class="ck-card">
+        <div class="ck-card-head">
+          <h3 class="ck-card-title">Workspace Signal Queue</h3>
+          <div id="signals-strip-mount"></div>
+        </div>
+        <div id="signals-queue-list" class="ck-queue-list"></div>
+      </div>
+
+      <div class="ck-card">
+        <div class="ck-card-head">
+          <h3 class="ck-card-title">First-Divergence Run Diff (SQLite)</h3>
+          <span class="badge tnum" id="diff-meta-badge">Loading runs…</span>
+        </div>
+        <div id="diff-mount"></div>
+      </div>
+
+      <div class="ck-card">
+        <div class="ck-card-head">
+          <h3 class="ck-card-title">SQLite FTS5 Search &amp; Secret Redaction</h3>
+          <span class="badge" data-tone="accent">Zero-dep node:sqlite + JSONL</span>
+        </div>
+        <div class="ck-trace-bar">
+          <form id="trace-search-form" class="ck-trace-search">
+            <input type="search" id="trace-search-input" placeholder="Search traces (e.g. invariant, remote, bundle, redacted)…" aria-label="Search trace events">
+            <button type="submit" class="btn">Search FTS5</button>
+            <button type="button" class="btn btn-ghost" id="trace-clear-btn">Clear</button>
+          </form>
+          <button type="button" class="btn btn-primary" id="log-redacted-trace-btn" data-testid="log-redacted-trace-btn">
+            Log Redacted Trace
+          </button>
+        </div>
+        <div id="redacted-output-wrap" hidden>
+          <pre id="redacted-output" class="ck-redacted-box"></pre>
+        </div>
+        <div id="trace-results" class="ck-trace-results"></div>
+      </div>
+    </section>
+
+    <!-- Section 3: Live Executable Invariants -->
+    <section id="invariants-section" class="ck-section" data-section="invariants" data-testid="invariants-section">
+      <div class="ck-section-head">
+        <div class="ck-section-title-group">
+          <span class="ck-section-kicker">03 · Executable Guardrails</span>
+          <h2 class="ck-section-title">Live Repository Invariants</h2>
+          <p class="ck-section-desc">Executed in-process by <code>packages/harness/check-invariants.mjs</code>. Toggle Compact density to inspect row height scaling (42px to 28px).</p>
+        </div>
+        <div class="ck-section-actions">
+          <span class="badge tnum" id="invariants-summary-badge">Pending…</span>
+          <button type="button" class="btn" id="rerun-invariants" data-testid="rerun-invariants">
+            Re-run Invariants
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table data-testid="invariants-table">
+          <thead>
+            <tr>
+              <th>Rule</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Violations</th>
+              <th>Budget / Contract</th>
+            </tr>
+          </thead>
+          <tbody id="invariants-tbody">
+            <tr>
+              <td colspan="5">Loading invariant report…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: Tokens, Controls, Portal Modal & Toasts -->
+    <section id="controls-section" class="ck-section" data-section="controls" data-testid="controls-section">
+      <div class="ck-section-head">
+        <div class="ck-section-title-group">
+          <span class="ck-section-kicker">04 · Design System &amp; Portals</span>
+          <h2 class="ck-section-title">Tokens, Controls, Portal Modal &amp; Toasts</h2>
+          <p class="ck-section-desc">Global unstyled-control shield, stacking-context-immune modals portalled to <code>document.body</code>, and semantic alerts.</p>
+        </div>
+      </div>
+
+      <div class="ck-two-col">
+        <article class="ck-card ck-stacking-card">
+          <div class="ck-card-head">
+            <h3 class="ck-card-title">Controls &amp; Stacking-Context Immunity</h3>
+            <span class="badge" data-tone="accent">view-transition-name</span>
+          </div>
+          <div class="ck-form-grid">
+            <div class="ck-field">
+              <label for="demo-project-input">Engagement Name</label>
+              <input type="text" id="demo-project-input" value="Offline Client Discovery Portal">
+            </div>
+            <div class="ck-field">
+              <label for="demo-mode-select">Delivery Profile</label>
+              <select id="demo-mode-select">
+                <option value="local">Local Loopback (127.0.0.1)</option>
+                <option value="airgap">Air-Gapped Review Bundle</option>
+                <option value="cli">CLI + SQLite Trace Harness</option>
+              </select>
+            </div>
+            <div class="ck-field ck-field-full">
+              <label for="demo-notes-textarea">Scope Notes</label>
+              <textarea id="demo-notes-textarea" rows="2">Zero external CDNs. All tokens and primitives ship as plain CSS and ES modules.</textarea>
+            </div>
+          </div>
+
+          <div class="ck-btn-row">
+            <button type="button" id="unclassed-demo-btn">Unclassed Button</button>
+            <button type="button" class="btn btn-primary" data-testid="open-modal-btn" id="open-modal-btn">
+              Open Portal Modal
+            </button>
+            <button type="button" class="btn btn-ghost" id="ghost-demo-btn">Ghost Action</button>
+          </div>
+
+          <div class="ck-btn-row">
+            <button type="button" class="btn" data-toast-tone="info">Toast: Info</button>
+            <button type="button" class="btn" data-toast-tone="pos">Toast: Pos</button>
+            <button type="button" class="btn" data-toast-tone="warn">Toast: Warn</button>
+            <button type="button" class="btn" data-toast-tone="neg">Toast: Neg</button>
+          </div>
+        </article>
+
+        <article class="ck-card">
+          <div class="ck-card-head">
+            <h3 class="ck-card-title">Disclosure &amp; Diagnostic Alert</h3>
+            <span class="badge">Zero JS required</span>
+          </div>
+
+          <details class="disclosure" open>
+            <summary>Why portal modals to document.body?</summary>
+            <div class="disclosure-body">
+              Setting <code>view-transition-name</code>, <code>transform</code>, or <code>filter</code> on any ancestor card creates a new containing block that traps ordinary <code>position: fixed</code> modals. <code>createPortalModal</code> always mounts directly on <code>document.body</code> at <code>z-index: var(--z-modal)</code>.
+              <div class="ck-swatches">
+                <div class="ck-swatch"><span class="ck-swatch-dot" data-swatch="accent"></span>--accent</div>
+                <div class="ck-swatch"><span class="ck-swatch-dot" data-swatch="pos"></span>--pos</div>
+                <div class="ck-swatch"><span class="ck-swatch-dot" data-swatch="warn"></span>--warn</div>
+                <div class="ck-swatch"><span class="ck-swatch-dot" data-swatch="neg"></span>--neg</div>
+              </div>
+            </div>
+          </details>
+
+          <div class="p1-error-block" role="alert">
+            <div class="p1-error-title">P1 Diagnostic · Local Origin Guard Example</div>
+            <p class="p1-error-detail">Write routes reject cross-origin requests missing a valid loopback Origin or Referer header. Review the invariant rule <code>no-unguarded-write-routes</code> before exposing new endpoints.</p>
+            <div class="p1-error-actions">
+              <button type="button" class="btn" id="diag-check-btn">Verify Invariants</button>
+              <button type="button" class="btn btn-ghost" id="diag-ack-btn">Acknowledge</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 5: 60-Second Prototype Scaffolder -->
+    <section id="scaffold-section" class="ck-section" data-section="scaffold" data-testid="scaffold-section">
+      <div class="ck-section-head">
+        <div class="ck-section-title-group">
+          <span class="ck-section-kicker">05 · Scaffolder</span>
+          <h2 class="ck-section-title">60-Second Prototype Scaffolder</h2>
+          <p class="ck-section-desc">Bootstrap a standalone offline workspace with tokens, primitives, SQLite traces, and invariant checks pre-wired.</p>
+        </div>
+      </div>
+
+      <div class="ck-two-col">
+        <article class="ck-card">
+          <div class="ck-card-head">
+            <h3 class="ck-card-title">CLI Commands &amp; Output Tree</h3>
+            <span class="badge" data-tone="pos">Zero npm install</span>
+          </div>
+          <div class="ck-code-block">
+            <code id="cmd-kit">./kit init client-portal --dir ./client-portal</code>
+            <button type="button" class="btn btn-ghost" data-copy-target="cmd-kit">Copy</button>
+          </div>
+          <div class="ck-code-block">
+            <code id="cmd-node">node packages/harness/bin/craft-init.mjs client-portal --dir ./client-portal</code>
+            <button type="button" class="btn btn-ghost" data-copy-target="cmd-node">Copy</button>
+          </div>
+          <pre class="ck-code-pre">client-portal/
+├── package.json            # npm start &amp; npm run check
+├── craft.invariants.json   # assetRoots: ["lib", "public"]
+├── server.mjs              # 127.0.0.1 server + guarded /api/traces
+├── public/
+│   ├── index.html          # Zero external URLs
+│   └── app.js              # Palette, Prefs Drawer, Portal Modal, Toasts
+└── lib/craft/
+    ├── LICENSE             # MIT notice preserved with vendored files
+    ├── tokens/             # tokens.css, base.css, density-motion.css, prefs.js
+    ├── primitives/         # primitives.css + JS primitives
+    └── harness/            # check-invariants.mjs, trace-store.mjs</pre>
+        </article>
+
+        <article class="ck-card">
+          <div class="ck-card-head">
+            <h3 class="ck-card-title">Starter Drop-In CSS &amp; ES Module Imports</h3>
+            <button type="button" class="btn btn-ghost" data-copy-target="snippet-imports">Copy Snippet</button>
+          </div>
+          <pre id="snippet-imports" class="ck-code-pre">&lt;!-- public/index.html (runs under strict default-src 'self' CSP) --&gt;
+&lt;link rel="stylesheet" href="/lib/craft/tokens/tokens.css"&gt;
+&lt;link rel="stylesheet" href="/lib/craft/tokens/base.css"&gt;
+&lt;link rel="stylesheet" href="/lib/craft/tokens/density-motion.css"&gt;
+&lt;link rel="stylesheet" href="/lib/craft/primitives/primitives.css"&gt;
+&lt;script type="module" src="/app.js"&gt;&lt;/script&gt;
+
+// public/app.js (external ES module — 0 inline scripts, 0 external requests)
+import { createPrefsController } from '/lib/craft/tokens/prefs.js';
+import { createCommandPalette } from '/lib/craft/primitives/command-palette.js';
+import { createPrefsDrawer } from '/lib/craft/primitives/prefs-drawer.js';
+import { createPortalModal, createToastManager } from '/lib/craft/primitives/portal-toast.js';
+
+const prefs = createPrefsController();
+const drawer = createPrefsDrawer({ prefs });
+const toasts = createToastManager();</pre>
+        </article>
+      </div>
+    </section>
+
+    <footer class="ck-footer">
+      <span>craft-kit · MIT License · Zero runtime dependencies · Loopback 127.0.0.1</span>
+      <span>Shortcuts: <span class="kbd">Ctrl+K</span> Palette · <span class="kbd">Ctrl+Shift+L</span> Preferences</span>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,111 @@
+/* @craft-kit/tokens — Core design tokens (100% offline, zero external assets) */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Editorial neutral ink scale */
+  --ink: #17181c;
+  --ink-muted: #4b4f58;
+  --ink-subtle: #6e737f;
+
+  /* Layered neutral surfaces */
+  --surface: #ffffff;
+  --surface-2: #f6f7f9;
+  --surface-3: #eceef2;
+
+  /* Structural borders */
+  --line: #e2e5eb;
+  --line-strong: #c8cdd6;
+
+  /* Accent (calm cobalt-indigo) */
+  --accent: #2558d4;
+  --accent-soft: #eaf0fd;
+  --accent-ink: #ffffff;
+
+  /* Semantic status colors */
+  --pos: #157347;
+  --pos-soft: #e7f6ee;
+  --warn: #a66208;
+  --warn-soft: #fdf4e3;
+  --neg: #c42b33;
+  --neg-soft: #fdecec;
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --text-xs: 11px;
+  --text-sm: 12.5px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+
+  /* Spacing & radii */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --control-h: 32px;
+
+  /* Z-index elevation scale */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-dropdown: 40;
+  --z-drawer: 60;
+  --z-modal: 80;
+  --z-toast: 100;
+
+  /* Motion budget (all durations <= 180ms) */
+  --dur-fast: 90ms;
+  --dur: 140ms;
+  --dur-slow: 180ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Elevation & overlays */
+  --shadow-sm: 0 1px 2px rgba(15, 20, 30, 0.06);
+  --shadow-md: 0 4px 12px rgba(15, 20, 30, 0.09), 0 1px 2px rgba(15, 20, 30, 0.05);
+  --shadow-lg: 0 14px 34px rgba(15, 20, 30, 0.16), 0 2px 6px rgba(15, 20, 30, 0.08);
+  --scrim: rgba(15, 18, 26, 0.42);
+  --scroll-shadow: rgba(15, 20, 30, 0.14);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Editorial neutral ink scale (dark) */
+  --ink: #eceef2;
+  --ink-muted: #a6acb8;
+  --ink-subtle: #7c8290;
+
+  /* Layered neutral surfaces (dark) */
+  --surface: #14161a;
+  --surface-2: #1b1e24;
+  --surface-3: #242831;
+
+  /* Structural borders (dark) */
+  --line: #292e38;
+  --line-strong: #3a4150;
+
+  /* Accent (dark) */
+  --accent: #5b8cff;
+  --accent-soft: rgba(91, 140, 255, 0.16);
+  --accent-ink: #0d1220;
+
+  /* Semantic status colors (dark) */
+  --pos: #3fb97a;
+  --pos-soft: rgba(63, 185, 122, 0.15);
+  --warn: #e5a93c;
+  --warn-soft: rgba(229, 169, 60, 0.16);
+  --neg: #f0656d;
+  --neg-soft: rgba(240, 101, 109, 0.16);
+
+  /* Elevation & overlays (dark) */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.62), 0 3px 10px rgba(0, 0, 0, 0.4);
+  --scrim: rgba(0, 0, 0, 0.62);
+  --scroll-shadow: rgba(0, 0, 0, 0.45);
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}

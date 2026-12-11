@@ -1,0 +1,80 @@
+/* @craft-kit/tokens — Density scale and motion hard kill-switch */
+
+:root,
+[data-density="comfortable"] {
+  --cell-py: 10px;
+  --cell-px: 12px;
+  --table-font: 13px;
+  --row-h: 42px;
+  --control-h: 32px;
+  --card-p: 16px;
+  --gap: 14px;
+}
+
+[data-density="compact"] {
+  --cell-py: 4px;
+  --cell-px: 8px;
+  --table-font: 12px;
+  --row-h: 28px;
+  --control-h: 28px;
+  --card-p: 11px;
+  --gap: 8px;
+}
+
+/* Explicit density bindings so compact mode measurably tightens rows, cards, and controls */
+table {
+  font-size: var(--table-font);
+}
+
+table th,
+table td {
+  padding: var(--cell-py) var(--cell-px);
+  line-height: 1.3;
+}
+
+table tbody tr {
+  height: var(--row-h);
+}
+
+.kpi-card {
+  padding: var(--card-p);
+}
+
+.kpis {
+  gap: var(--gap);
+}
+
+.btn,
+:where(
+  select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  button:not([class])
+) {
+  height: var(--control-h);
+}
+
+/* Motion hard kill-switch: guarantees 0 running animations when data-motion="off" */
+[data-motion="off"],
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  animation: none !important;
+  animation-duration: 0ms !important;
+  transition: none !important;
+  transition-duration: 0ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Respect OS reduced-motion preference unless user explicitly enables motion */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="on"]),
+  :root:not([data-motion="on"]) *,
+  :root:not([data-motion="on"]) *::before,
+  :root:not([data-motion="on"]) *::after {
+    animation: none !important;
+    animation-duration: 0ms !important;
+    transition: none !important;
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

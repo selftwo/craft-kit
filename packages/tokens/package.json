@@ -1,0 +1,23 @@
+{
+  "name": "@craft-kit/tokens",
+  "version": "0.1.0",
+  "description": "Zero-dependency, offline-first design tokens, base styles, density/motion controls, and preferences controller.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./prefs": "./prefs.js",
+    "./tokens.css": "./tokens.css",
+    "./base.css": "./base.css",
+    "./density-motion.css": "./density-motion.css"
+  },
+  "files": [
+    "LICENSE",
+    "tokens.css",
+    "base.css",
+    "density-motion.css",
+    "prefs.js",
+    "index.js"
+  ]
+}
