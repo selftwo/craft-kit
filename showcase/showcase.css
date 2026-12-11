@@ -98,6 +98,49 @@
   gap: 12px;
 }
 
+.ck-tabs-wrap {
+  flex-wrap: wrap;
+}
+
+[data-theme-pick][aria-pressed="true"] {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ck-playbook-bar {
+  display: grid;
+  grid-template-columns: 85fr 15fr;
+  gap: 8px;
+}
+
+@media (max-width: 820px) {
+  .ck-playbook-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ck-playbook-85,
+.ck-playbook-15 {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  border: 1px solid var(--line);
+}
+
+.ck-playbook-85 {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.ck-playbook-15 {
+  background-color: var(--agent-soft, var(--warn-soft));
+  border-color: var(--agent, var(--warn));
+  color: var(--ink);
+}
+
 .ck-section {
   display: flex;
   flex-direction: column;
@@ -360,9 +403,18 @@
 }
 
 .ck-swatch-dot[data-swatch="accent"] { background-color: var(--accent); }
+.ck-swatch-dot[data-swatch="agent"] { background-color: var(--agent, var(--warn)); }
 .ck-swatch-dot[data-swatch="pos"] { background-color: var(--pos); }
 .ck-swatch-dot[data-swatch="warn"] { background-color: var(--warn); }
 .ck-swatch-dot[data-swatch="neg"] { background-color: var(--neg); }
+.ck-swatch-dot[data-swatch="mark-red"] { background-color: var(--mark-red, var(--neg)); }
+.ck-swatch-dot[data-swatch="mark-blue"] { background-color: var(--mark-blue, var(--accent)); }
+.ck-swatch-dot[data-swatch="mark-amber"] { background-color: var(--mark-amber, var(--warn)); }
+.ck-swatch-dot[data-swatch="line-strong"] { background-color: var(--line-strong); }
+
+.ck-swatches-editorial {
+  grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+}
 
 /* Scaffolder recipe blocks */
 .ck-code-block {

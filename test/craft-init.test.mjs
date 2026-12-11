@@ -8,7 +8,7 @@ import { createInterface } from 'node:readline';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { scaffoldApp } from '../packages/harness/bin/craft-init.mjs';
+import { scaffoldApp, TEMPLATES } from '../packages/harness/bin/craft-init.mjs';
 import { formatReport, runInvariants } from '../packages/harness/check-invariants.mjs';
 
 const cli = fileURLToPath(new URL('../packages/harness/bin/craft-init.mjs', import.meta.url));
@@ -116,4 +116,31 @@ test('starter serves its page, rejects non-local origins and stores only redacte
     const forceStop = setTimeout(() => child.kill('SIGKILL'), 2000);
     try { await closed.catch(() => {}); } finally { clearTimeout(forceStop); }
   }
+});
+
+for (const template of TEMPLATES) {
+  test(`craft-init --template ${template} scaffolds cleanly and passes all 8 invariants with 0 errors`, (t) => {
+    const targetDir = fixture(t);
+    const output = execFileSync(process.execPath, [cli, 'demo-proto', '--template', template, '--dir', targetDir], {
+      encoding: 'utf8',
+      timeout: 5000,
+    });
+    assert.match(output, new RegExp(`Created demo-proto \\(${template}\\)`));
+    assertScaffold(targetDir);
+    const html = readFileSync(join(targetDir, 'public/index.html'), 'utf8');
+    assert.match(html, /<h1>demo-proto<\/h1>/);
+    if (template === 'reading-studio') {
+      assert.match(html, /data-theme="paper"/);
+      assert.ok(statSync(join(targetDir, 'lib/craft/primitives/split-studio.js')).isFile());
+      assert.ok(statSync(join(targetDir, 'lib/craft/primitives/spatial-board.js')).isFile());
+    }
+    if (template === 'decision-hub') {
+      assert.match(html, /Copy Answers JSON/);
+    }
+  });
+}
+
+test('scaffoldApp rejects unknown template names cleanly', (t) => {
+  const targetDir = fixture(t);
+  assert.throws(() => scaffoldApp({ appName: 'demo-proto', targetDir, template: 'unknown-tpl' }), /Unknown template/);
 });

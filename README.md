@@ -32,9 +32,9 @@ You can also run the server in the foreground (`./kit start --foreground`) or ov
 
 | Package / Area | Entrypoint | What It Provides |
 | --- | --- | --- |
-| `@craft-kit/tokens` | [packages/tokens/index.js](./packages/tokens/index.js) | Light/Dark palette ([tokens.css](./packages/tokens/tokens.css)), global unstyled-control shield & tables ([base.css](./packages/tokens/base.css)), Comfortable/Compact density & 0-animation motion kill-switch ([density-motion.css](./packages/tokens/density-motion.css)), and persistent preferences controller ([prefs.js](./packages/tokens/prefs.js)). |
-| `@craft-kit/primitives` | [packages/primitives/index.js](./packages/primitives/index.js) | Fuzzy Command Palette ([command-palette.js](./packages/primitives/command-palette.js)), DialKit Preferences Drawer ([prefs-drawer.js](./packages/primitives/prefs-drawer.js)), stacking-context-immune Portal Modal & Toast Manager ([portal-toast.js](./packages/primitives/portal-toast.js)), Reader & Annotator with FNV-1a freshness hash ([reader-annotator.js](./packages/primitives/reader-annotator.js)), and Signals Strip + First-Divergence Diff ([diff-signals.js](./packages/primitives/diff-signals.js)). |
-| `@craft-kit/harness` | [packages/harness/index.js](./packages/harness/index.js) | 8 executable repository invariants ([check-invariants.mjs](./packages/harness/check-invariants.mjs)), `node:sqlite` + FTS5 + JSONL trace store with secret redaction ([trace-store.mjs](./packages/harness/trace-store.mjs)), and 60-second app scaffolder ([craft-init.mjs](./packages/harness/bin/craft-init.mjs)). |
+| `@craft-kit/tokens` | [packages/tokens/index.js](./packages/tokens/index.js) | Light/Dark palette ([tokens.css](./packages/tokens/tokens.css)), Editorial Soul **Paper & Ink** + **Warm Charcoal** themes ([editorial.css](./packages/tokens/editorial.css)), global unstyled-control shield & tables ([base.css](./packages/tokens/base.css)), Comfortable/Compact density & 0-animation motion kill-switch ([density-motion.css](./packages/tokens/density-motion.css)), and persistent preferences controller ([prefs.js](./packages/tokens/prefs.js)). |
+| `@craft-kit/primitives` | [packages/primitives/index.js](./packages/primitives/index.js) | Fuzzy Command Palette ([command-palette.js](./packages/primitives/command-palette.js)), DialKit Preferences Drawer ([prefs-drawer.js](./packages/primitives/prefs-drawer.js)), stacking-context-immune Portal Modal & Toast Manager ([portal-toast.js](./packages/primitives/portal-toast.js)), Reader & Annotator with FNV-1a freshness hash ([reader-annotator.js](./packages/primitives/reader-annotator.js)), Signals Strip + First-Divergence Diff ([diff-signals.js](./packages/primitives/diff-signals.js)), Split Read/Write Editorial Studio ([split-studio.js](./packages/primitives/split-studio.js)), and Lanes / Spatial Canvas Board ([spatial-board.js](./packages/primitives/spatial-board.js)). |
+| `@craft-kit/harness` | [packages/harness/index.js](./packages/harness/index.js) | 8 executable repository invariants ([check-invariants.mjs](./packages/harness/check-invariants.mjs)), `node:sqlite` + FTS5 + JSONL trace store with secret redaction ([trace-store.mjs](./packages/harness/trace-store.mjs)), and 3-template 60-second consultant scaffolder ([craft-init.mjs](./packages/harness/bin/craft-init.mjs)). |
 | Local Showcase | [showcase/server.mjs](./showcase/server.mjs) | Live loopback workbench ([index.html](./showcase/index.html), [app.js](./showcase/app.js), [showcase.css](./showcase/showcase.css)) wired to real SQLite runs and live invariant checks. |
 
 ## Keyboard Shortcuts
@@ -65,16 +65,19 @@ Run `node packages/harness/check-invariants.mjs .` (or `./kit check`) at any tim
 
 ## 60-Second Prototype Scaffolder (`craft-init`)
 
-Bootstrap a standalone offline prototype with tokens, primitives, SQLite tracing, and invariant checks pre-wired:
+Bootstrap a standalone offline prototype from 3 built-in templates (`ops-workbench`, `reading-studio`, `decision-hub`):
 
 ```bash
-# Via ./kit launcher
-./kit init client-portal --dir ./client-portal
+# Operational tables, KPIs, drawer, palette, traces & invariants
+./kit init ops-demo --template ops-workbench --dir ./ops-demo
 
-# Or directly via Node
-node packages/harness/bin/craft-init.mjs client-portal --dir ./client-portal
+# Paper & Ink split read/write studio, spatial board & trace store
+./kit init memo-studio --template reading-studio --dir ./memo-studio
 
-cd ./client-portal
+# Executive decision cards + Copy Answers JSON review loop
+./kit init exec-review --template decision-hub --dir ./exec-review
+
+cd ./memo-studio
 npm start
 npm run check
 ```

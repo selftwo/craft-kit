@@ -27,3 +27,20 @@ export {
   createSignalsStrip,
   createFirstDivergenceDiff,
 } from './diff-signals.js';
+
+export {
+  EDITORIAL_RULES,
+  highlightMarks,
+  applyMarkDecision,
+  diffWords,
+  renderDiffHtml,
+  createSplitStudio,
+} from './split-studio.js';
+
+export {
+  CARD_KINDS,
+  CARD_STAGES,
+  nextCardStage,
+  createBoardStore,
+  createSpatialBoard,
+} from './spatial-board.js';

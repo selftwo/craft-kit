@@ -34,14 +34,17 @@ export function createPrefsDrawer({
 
     let rowH = '--';
     let cellPy = '--';
+    let agent = '--';
     if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       const style = window.getComputedStyle(document.documentElement);
       rowH = style.getPropertyValue('--row-h').trim() || '--';
       cellPy = style.getPropertyValue('--cell-py').trim() || '--';
+      agent = style.getPropertyValue('--agent').trim() || '--';
     }
     return {
       '--row-h': rowH,
       '--cell-py': cellPy,
+      '--agent': agent,
       'data-theme': current.theme,
       'data-density': current.density,
       'data-motion': current.motion,
@@ -82,7 +85,7 @@ export function createPrefsDrawer({
     lbl.textContent = label;
 
     const seg = document.createElement('div');
-    seg.className = 'ck-seg';
+    seg.className = options.length > 2 ? 'ck-seg ck-seg-grid' : 'ck-seg';
     seg.setAttribute('role', 'group');
     seg.setAttribute('aria-label', label);
 
@@ -146,6 +149,8 @@ export function createPrefsDrawer({
       makeSegmentedGroup('theme', 'Theme', [
         { value: 'light', label: 'Light' },
         { value: 'dark', label: 'Dark' },
+        { value: 'paper', label: 'Paper' },
+        { value: 'charcoal', label: 'Charcoal' },
       ]),
       makeSegmentedGroup('density', 'Density', [
         { value: 'comfortable', label: 'Comfortable' },

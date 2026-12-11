@@ -13,8 +13,13 @@ const screenshotsDir = resolve(rootDir, process.env.CRAFT_KIT_SCREENSHOTS_DIR ||
 const target = process.env.CRAFT_KIT_URL || 'http://127.0.0.1:8798';
 const viewports = [{ width: 1440, height: 900 }, { width: 1280, height: 720 }];
 const largeShots = {
-  initial: '01-showcase-1440-light.png', drawer: '03-compact-drawer-dark.png',
-  palette: '04-command-palette.png', reader: '05-reader-annotations.png',
+  initial: '01-showcase-1440-light.png',
+  drawer: '03-compact-drawer-dark.png',
+  palette: '04-command-palette.png',
+  reader: '05-reader-annotations.png',
+  paper: '06-editorial-paper.png',
+  studio: '07-split-studio-popover.png',
+  board: '08-spatial-board-canvas.png',
 };
 const report = { url: target, checks: [], screenshots: [] };
 
@@ -249,6 +254,83 @@ async function runViewport(browser, url, viewport) {
       await saved.waitFor({ state: 'visible' });
       await attribute('density', 'compact');
       await attribute('motion', 'off');
+    });
+
+    // v0.2 Editorial Soul, Split Studio, Spatial Board & 85/15 Playbook checks
+    await step('Editorial Paper & Ink and Warm Charcoal themes apply with terracotta --agent token and 0px overflow', async () => {
+      await page.locator('[data-theme-pick="paper"]').click();
+      await attribute('theme', 'paper');
+      const paperTokens = await page.evaluate(() => {
+        const s = getComputedStyle(document.documentElement);
+        return {
+          accent: s.getPropertyValue('--accent').trim(),
+          agent: s.getPropertyValue('--agent').trim(),
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      assert.equal(paperTokens.accent, '#1f5c4a');
+      assert.equal(paperTokens.agent, '#b85134');
+      assert.ok(paperTokens.overflow <= 0, `Paper overflow: ${paperTokens.overflow}`);
+      if (shots.paper) {
+        await page.evaluate(() => document.getElementById('editorial-section').scrollIntoView({ block: 'start' }));
+        await screenshot(page, shots.paper);
+      }
+      await page.locator('[data-theme-pick="charcoal"]').click();
+      await attribute('theme', 'charcoal');
+      await page.locator('[data-theme-pick="paper"]').click();
+      await attribute('theme', 'paper');
+      return paperTokens;
+    });
+
+    await step('Split Studio pins source quote, opens surgical mark popover, accepts edit, and renders word diff', async () => {
+      const studio = page.getByTestId('split-studio');
+      await studio.locator('[data-pin-section]').first().click();
+      await studio.locator('.ck-pinned-quote').first().waitFor({ state: 'visible' });
+
+      const redMark = studio.locator('.ck-ed-mark[data-tone="red"]').first();
+      await redMark.click();
+      const popover = studio.locator('.ck-mark-popover');
+      await popover.waitFor({ state: 'visible' });
+      if (shots.studio) {
+        await page.evaluate(() => document.getElementById('studio-section').scrollIntoView({ block: 'start' }));
+        await screenshot(page, shots.studio);
+      }
+      await popover.locator('[data-mark-action="accept"]').click();
+      await popover.waitFor({ state: 'detached' });
+
+      await studio.locator('[data-lens-mode="diff"]').click();
+      await studio.locator('.ck-wdiff-add').first().waitFor({ state: 'visible' });
+      await studio.locator('.ck-wdiff-del').first().waitFor({ state: 'visible' });
+    });
+
+    await step('Spatial Board cycles card stages and switches to Spatial Canvas with floating headers and 0px overflow', async () => {
+      const board = page.getByTestId('spatial-board');
+      const stageBtn = board.locator('[data-action="cycle-stage"]').first();
+      const beforeStage = await stageBtn.getAttribute('data-stage');
+      await stageBtn.click();
+      const afterStage = await board.locator('[data-action="cycle-stage"]').first().getAttribute('data-stage');
+      assert.notEqual(afterStage, beforeStage);
+
+      await board.locator('[data-board-mode="canvas"]').click();
+      await board.locator('.ck-board-canvas').waitFor({ state: 'visible' });
+      await board.locator('.ck-board-section').first().waitFor({ state: 'visible' });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      assert.ok(overflow <= 0, `Canvas overflow: ${overflow}`);
+      if (shots.board) {
+        await page.evaluate(() => document.getElementById('board-section').scrollIntoView({ block: 'start' }));
+        await screenshot(page, shots.board);
+      }
+    });
+
+    await step('85/15 Playbook tab displays all 3 copyable consultant template commands', async () => {
+      await page.locator('#section-tabs [data-tab="scaffold"]').click();
+      const scaffold = page.getByTestId('scaffold-section');
+      await scaffold.waitFor({ state: 'visible' });
+      const text = await scaffold.textContent();
+      assert.match(text, /--template ops-workbench/);
+      assert.match(text, /--template reading-studio/);
+      assert.match(text, /--template decision-hub/);
+      await page.locator('#section-tabs [data-tab="all"]').click();
     });
   } catch (error) {
     if (!setup || report.checks.at(-1)?.ok !== false) {

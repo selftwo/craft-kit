@@ -7,9 +7,16 @@ export const DEFAULT_PREFS = Object.freeze({
 });
 
 export const VALID_PREFS = Object.freeze({
-  theme: Object.freeze(['light', 'dark']),
+  theme: Object.freeze(['light', 'dark', 'paper', 'charcoal']),
   density: Object.freeze(['comfortable', 'compact']),
   motion: Object.freeze(['on', 'off']),
+});
+
+const THEME_TOGGLE_PAIR = Object.freeze({
+  light: 'dark',
+  dark: 'light',
+  paper: 'charcoal',
+  charcoal: 'paper',
 });
 
 function createMemoryStorage() {
@@ -155,6 +162,9 @@ export function createPrefsController({
       const allowed = VALID_PREFS[key];
       if (!allowed) {
         return { ...state };
+      }
+      if (key === 'theme' && THEME_TOGGLE_PAIR[state.theme]) {
+        return this.set({ theme: THEME_TOGGLE_PAIR[state.theme] });
       }
       const idx = allowed.indexOf(state[key]);
       const nextValue = allowed[(idx + 1) % allowed.length];

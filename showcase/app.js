@@ -7,6 +7,8 @@ import {
   createReaderAnnotator,
   createSignalsStrip,
   createFirstDivergenceDiff,
+  createSplitStudio,
+  createSpatialBoard,
 } from '/packages/primitives/index.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -162,13 +164,22 @@ document.addEventListener('DOMContentLoaded', () => {
     toasts.show({ title: 'Modal confirmed', message: 'Focus returned to trigger button.', tone: 'pos' });
   });
 
-  // Sync topbar status pill & Workspace Mode KPI card
+  // Sync topbar status pill, Editorial theme picker & Workspace Mode KPI card
   const statusPill = $('#prefs-status-pill');
   const kpiModeVal = $('#kpi-mode-value');
   const kpiModeDelta = $('#kpi-mode-delta');
+  const editorialThemeBadge = $('#editorial-theme-badge');
+  const themePickButtons = $$('[data-theme-pick]');
+
+  const THEME_LABELS = {
+    light: 'Light',
+    dark: 'Dark',
+    paper: 'Paper & Ink',
+    charcoal: 'Warm Charcoal',
+  };
 
   function syncPrefReadouts(state = prefs.get()) {
-    const themeLabel = capitalize(state.theme);
+    const themeLabel = THEME_LABELS[state.theme] || capitalize(state.theme);
     const densityLabel = capitalize(state.density);
     const rowPx = state.density === 'compact' ? '28px' : '42px';
     const motionLabel = state.motion === 'on' ? 'Motion ON' : 'Motion OFF';
@@ -182,6 +193,24 @@ document.addEventListener('DOMContentLoaded', () => {
     if (kpiModeDelta) {
       kpiModeDelta.textContent = `${themeLabel} · ${motionLabel}`;
     }
+    if (editorialThemeBadge) {
+      editorialThemeBadge.textContent = `data-theme="${state.theme}"`;
+    }
+    for (const btn of themePickButtons) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-theme-pick') === state.theme ? 'true' : 'false');
+    }
+  }
+
+  for (const btn of themePickButtons) {
+    btn.addEventListener('click', () => {
+      const nextTheme = btn.getAttribute('data-theme-pick');
+      prefs.set({ theme: nextTheme });
+      toasts.show({
+        title: `Theme: ${THEME_LABELS[nextTheme] || capitalize(nextTheme)}`,
+        message: `Applied data-theme="${nextTheme}" across the workspace.`,
+        tone: 'pos',
+      });
+    });
   }
 
   prefs.subscribe(syncPrefReadouts);
@@ -217,6 +246,80 @@ document.addEventListener('DOMContentLoaded', () => {
       el.scrollIntoView({ behavior: prefs.get().motion === 'on' ? 'smooth' : 'auto', block: 'start' });
     }
   }
+
+  // Section 0B: Split Read/Write Editorial Studio
+  createSplitStudio({
+    container: $('#split-studio-mount'),
+    storageKey: 'craft-kit:showcase-studio',
+    source: {
+      title: 'Primary Research Notes',
+      sections: [
+        {
+          id: 'src-cadence',
+          heading: 'Field Note 01 · Prototype Cadence',
+          text: 'Solo consultants spend 65% of week one rebuilding tables, drawers, and theme switches before testing a single client hypothesis.',
+          quote: 'Solo consultants spend 65% of week one rebuilding tables, drawers, and theme switches.',
+        },
+        {
+          id: 'src-editorial',
+          heading: 'Field Note 02 · Editorial Trust',
+          text: 'Decision makers read 64ch serif memos twice as carefully as dense slide decks when every metric links to local proof.',
+          quote: 'Decision makers read 64ch serif memos twice as carefully as dense slide decks.',
+        },
+      ],
+    },
+    draft: 'Our team can leverage craft-kit in order to cut prototype setup time by 85% in Q2 2026. The engagement owner must approve the very lean 256KB bundle budget before handoff.',
+    onToast: (payload) => toasts.show(payload),
+  });
+
+  // Section 0C: Spatial Board (Lanes | Spatial Canvas)
+  createSpatialBoard({
+    container: $('#spatial-board-mount'),
+    storageKey: 'craft-kit:showcase-board',
+    sections: [
+      { id: 'sec-framing', title: 'I. Framing & Thesis', x: 20, y: 16 },
+      { id: 'sec-evidence', title: 'II. Proof & Open Calls', x: 304, y: 16 },
+    ],
+    cards: [
+      {
+        id: 'card-prose',
+        kind: 'prose',
+        stage: 'final',
+        title: '85/15 Spine Thesis',
+        body: 'Reuse tokens, studio primitives, SQLite traces, and 8 invariants across every client prototype.',
+        x: 20,
+        y: 64,
+      },
+      {
+        id: 'card-quote',
+        kind: 'quote',
+        stage: 'sketched',
+        title: 'Editorial Measure Quote',
+        body: '"Warm Paper & Ink makes an internal prototype feel like a finished publication."',
+        x: 20,
+        y: 224,
+      },
+      {
+        id: 'card-figure',
+        kind: 'figure',
+        stage: 'sketched',
+        title: 'Bundle Footprint Fig. 1',
+        body: 'Zero-dep modular ESM + CSS staying strictly under 256 KB with 0 external requests.',
+        x: 304,
+        y: 64,
+      },
+      {
+        id: 'card-question',
+        kind: 'question',
+        stage: 'idea',
+        title: 'Default Template Choice',
+        body: 'Should new advisory memos start in reading-studio or decision-hub by default?',
+        x: 304,
+        y: 224,
+      },
+    ],
+    onToast: (payload) => toasts.show(payload),
+  });
 
   // Section 1: Reader & Annotator
   let briefRevision = 0;
@@ -607,7 +710,29 @@ document.addEventListener('DOMContentLoaded', () => {
         keywords: ['theme', 'dark', 'light', 'color'],
         action: () => {
           const next = prefs.toggle('theme');
-          toasts.show({ title: `Theme: ${capitalize(next.theme)}`, message: 'Updated root data-theme attribute.', tone: 'info' });
+          toasts.show({ title: `Theme: ${THEME_LABELS[next.theme] || capitalize(next.theme)}`, message: 'Updated root data-theme attribute.', tone: 'info' });
+        },
+      },
+      {
+        id: 'theme-paper',
+        group: 'Workspace',
+        label: 'Switch to Paper & Ink Theme',
+        description: 'Warm rag paper, 64ch serif measure & terracotta margin accent',
+        keywords: ['paper', 'ink', 'editorial', 'serif', 'warm'],
+        action: () => {
+          prefs.set({ theme: 'paper' });
+          toasts.show({ title: 'Theme: Paper & Ink', message: 'Editorial soul theme active.', tone: 'pos' });
+        },
+      },
+      {
+        id: 'theme-charcoal',
+        group: 'Workspace',
+        label: 'Switch to Warm Charcoal Theme',
+        description: 'Late-night espresso charcoal surfaces with sage & terracotta accents',
+        keywords: ['charcoal', 'editorial', 'serif', 'warm', 'night'],
+        action: () => {
+          prefs.set({ theme: 'charcoal' });
+          toasts.show({ title: 'Theme: Warm Charcoal', message: 'Warm study theme active.', tone: 'pos' });
         },
       },
       {
@@ -629,6 +754,22 @@ document.addEventListener('DOMContentLoaded', () => {
           prefs.reset();
           toasts.show({ title: 'Preferences reset', message: 'Restored Light · Comfortable · Motion ON.', tone: 'info' });
         },
+      },
+      {
+        id: 'jump-studio',
+        group: 'Navigate',
+        label: 'Jump to Split Read/Write Studio',
+        description: 'Quote pinning, Red/Blue/Amber marks & word diff',
+        keywords: ['split', 'studio', 'write', 'marks', 'diffwords'],
+        action: () => jumpToSection('studio', 'studio-section'),
+      },
+      {
+        id: 'jump-board',
+        group: 'Navigate',
+        label: 'Jump to Spatial Board',
+        description: 'Lanes | Spatial Canvas drag-and-drop pinboard',
+        keywords: ['board', 'spatial', 'canvas', 'lanes', 'cards'],
+        action: () => jumpToSection('board', 'board-section'),
       },
       {
         id: 'jump-reader',

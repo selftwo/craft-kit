@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>craft-kit — Offline Kitchen-Sink &amp; Consulting Playbook</title>
+  <title>craft-kit v0.2 — Editorial Soul &amp; Consulting Spine</title>
   <link rel="stylesheet" href="/packages/tokens/tokens.css">
+  <link rel="stylesheet" href="/packages/tokens/editorial.css">
   <link rel="stylesheet" href="/packages/tokens/base.css">
   <link rel="stylesheet" href="/packages/tokens/density-motion.css">
   <link rel="stylesheet" href="/packages/primitives/primitives.css">
@@ -16,10 +17,11 @@
     <div class="ck-topbar-inner">
       <div class="ck-brand">
         <span class="ck-brand-mark">craft-kit</span>
+        <span class="badge" data-tone="agent">v0.2</span>
         <span class="ck-live-dot" aria-hidden="true" title="Motion live indicator"></span>
         <span class="badge" data-tone="pos">Offline Ready</span>
         <span class="ck-brand-sep" aria-hidden="true"></span>
-        <span class="ck-brand-sub">Consulting &amp; AI Product Spine</span>
+        <span class="ck-brand-sub">Editorial Soul &amp; Consulting Spine</span>
       </div>
       <div class="ck-topbar-actions">
         <button type="button" id="prefs-status-pill" class="ck-prefs-pill" title="Open workspace preferences">
@@ -37,9 +39,18 @@
 
   <main class="ck-shell">
     <nav class="ck-nav-row" aria-label="Showcase sections">
-      <div class="tabs" role="tablist" id="section-tabs">
+      <div class="tabs ck-tabs-wrap" role="tablist" id="section-tabs">
         <button type="button" class="tab" role="tab" data-tab="all" aria-selected="true">
-          All <span class="tab-count">5</span>
+          All <span class="tab-count">8</span>
+        </button>
+        <button type="button" class="tab" role="tab" data-tab="editorial" aria-selected="false">
+          Editorial
+        </button>
+        <button type="button" class="tab" role="tab" data-tab="studio" aria-selected="false">
+          Split Studio
+        </button>
+        <button type="button" class="tab" role="tab" data-tab="board" aria-selected="false">
+          Spatial Board
         </button>
         <button type="button" class="tab" role="tab" data-tab="reader" aria-selected="false">
           Reader
@@ -54,7 +65,7 @@
           Controls
         </button>
         <button type="button" class="tab" role="tab" data-tab="scaffold" aria-selected="false">
-          Scaffold
+          85/15 Playbook
         </button>
       </div>
     </nav>
@@ -82,11 +93,86 @@
       </article>
     </section>
 
+    <!-- Section 0A: Editorial Soul Theme Pack (Paper & Ink / Warm Charcoal) -->
+    <section id="editorial-section" class="ck-section" data-section="editorial" data-testid="editorial-section">
+      <div class="ck-section-head">
+        <div class="ck-section-title-group">
+          <span class="ck-section-kicker">01 · Editorial Soul Theme Pack</span>
+          <h2 class="ck-section-title">Paper &amp; Ink + Warm Charcoal</h2>
+          <p class="ck-section-desc">System literary serif at <code>64ch</code> reading measure, terracotta margin accent (<code>--agent</code>), forest-ink primary accent, warm stone borders, and tabular numerals — zero web fonts.</p>
+        </div>
+        <div class="ck-section-actions" role="group" aria-label="Theme register">
+          <button type="button" class="btn" data-theme-pick="light" aria-pressed="true">Light</button>
+          <button type="button" class="btn" data-theme-pick="dark" aria-pressed="false">Dark</button>
+          <button type="button" class="btn" data-theme-pick="paper" aria-pressed="false">Paper &amp; Ink</button>
+          <button type="button" class="btn" data-theme-pick="charcoal" aria-pressed="false">Warm Charcoal</button>
+        </div>
+      </div>
+
+      <div class="ck-two-col">
+        <article class="ck-card">
+          <div class="ck-card-head">
+            <h3 class="ck-card-title">Literary Reading Specimen (64ch Measure)</h3>
+            <span class="badge" data-tone="agent">editorial.css</span>
+          </div>
+          <div class="ck-prose">
+            <p>Good consulting software reads like a thoughtful notebook, not a cold dashboard template. Setting body prose to a 64-character measure in native literary serifs slows the eye just enough for judgment while keeping KPI numbers crisp and tabular.</p>
+          </div>
+          <blockquote class="ck-margin-note">
+            <span class="ck-margin-kicker">Terracotta Margin · --agent</span>
+            Switch to <strong>Paper &amp; Ink</strong> or <strong>Warm Charcoal</strong> above (or in <code>Ctrl+Shift+L</code>) to feel the whole workspace shift from technical steel to handmade rag paper and late-night study linen.
+          </blockquote>
+        </article>
+
+        <article class="ck-card">
+          <div class="ck-card-head">
+            <h3 class="ck-card-title">Active Editorial Tokens &amp; Contrast</h3>
+            <span class="badge tnum" id="editorial-theme-badge">light</span>
+          </div>
+          <div class="ck-swatches ck-swatches-editorial">
+            <div class="ck-swatch"><span class="ck-swatch-dot" data-swatch="accent"></span>--accent</div>
+            <div class="ck-swatch"><span class="ck-swatch-dot" data-swatch="agent"></span>--agent</div>
+            <div class="ck-swatch"><span class="ck-swatch-dot" data-swatch="pos"></span>--pos</div>
+            <div class="ck-swatch"><span class="ck-swatch-dot" data-swatch="warn"></span>--warn</div>
+            <div class="ck-swatch"><span class="ck-swatch-dot" data-swatch="mark-red"></span>--mark-red</div>
+            <div class="ck-swatch"><span class="ck-swatch-dot" data-swatch="mark-blue"></span>--mark-blue</div>
+            <div class="ck-swatch"><span class="ck-swatch-dot" data-swatch="mark-amber"></span>--mark-amber</div>
+            <div class="ck-swatch"><span class="ck-swatch-dot" data-swatch="line-strong"></span>--line-strong</div>
+          </div>
+          <p class="ck-studio-hint">Four first-class themes ship in <code>packages/tokens/</code>: crisp Light/Dark for high-density operations and warm Paper/Charcoal for memos, research, and executive reviews.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 0B: Split Read/Write Editorial Studio -->
+    <section id="studio-section" class="ck-section" data-section="studio" data-testid="studio-section">
+      <div class="ck-section-head">
+        <div class="ck-section-title-group">
+          <span class="ck-section-kicker">02 · Split Read/Write Studio</span>
+          <h2 class="ck-section-title">Collapsible Source Reader, Offline Marks &amp; Word Diff</h2>
+          <p class="ck-section-desc">Pin quotes from source passages, inspect offline Red/Blue/Amber marks with surgical Accept/Reject/Keep popovers, and review word-level revisions via <code>diffWords()</code>.</p>
+        </div>
+      </div>
+      <div id="split-studio-mount"></div>
+    </section>
+
+    <!-- Section 0C: Spatial Board -->
+    <section id="board-section" class="ck-section" data-section="board" data-testid="board-section">
+      <div class="ck-section-head">
+        <div class="ck-section-title-group">
+          <span class="ck-section-kicker">03 · Spatial Board</span>
+          <h2 class="ck-section-title">Lanes | Spatial Canvas Pinboard</h2>
+          <p class="ck-section-desc">Drag cards across <code>Idea → Sketched → Final</code> lanes or arrange <code>Prose</code>, <code>Quote</code>, <code>Question</code>, and <code>Figure</code> cards freely under floating section headers.</p>
+        </div>
+      </div>
+      <div id="spatial-board-mount"></div>
+    </section>
+
     <!-- Section 1: Reader & Annotator -->
     <section id="reader-section" class="ck-section" data-section="reader" data-testid="reader-section">
       <div class="ck-section-head">
         <div class="ck-section-title-group">
-          <span class="ck-section-kicker">01 · Reader &amp; Annotator</span>
+          <span class="ck-section-kicker">04 · Reader &amp; Annotator</span>
           <h2 class="ck-section-title">Just-in-Time Consulting Brief Reader</h2>
           <p class="ck-section-desc">Scan/Full compression, FNV-1a content-hash freshness, persisted inline directives, and JSON/Markdown agent handoff.</p>
         </div>
@@ -106,7 +192,7 @@
     <section id="diff-section" class="ck-section" data-section="diff" data-testid="diff-section">
       <div class="ck-section-head">
         <div class="ck-section-title-group">
-          <span class="ck-section-kicker">02 · Traces &amp; Diff</span>
+          <span class="ck-section-kicker">05 · Traces &amp; Diff</span>
           <h2 class="ck-section-title">Signals Strip, First-Divergence Diff &amp; SQLite FTS5 Traces</h2>
           <p class="ck-section-desc">Live run comparison from <code>node:sqlite</code> with FTS5 full-text search and automatic secret redaction.</p>
         </div>
@@ -154,7 +240,7 @@
     <section id="invariants-section" class="ck-section" data-section="invariants" data-testid="invariants-section">
       <div class="ck-section-head">
         <div class="ck-section-title-group">
-          <span class="ck-section-kicker">03 · Executable Guardrails</span>
+          <span class="ck-section-kicker">06 · Executable Guardrails</span>
           <h2 class="ck-section-title">Live Repository Invariants</h2>
           <p class="ck-section-desc">Executed in-process by <code>packages/harness/check-invariants.mjs</code>. Toggle Compact density to inspect row height scaling (42px to 28px).</p>
         </div>
@@ -190,7 +276,7 @@
     <section id="controls-section" class="ck-section" data-section="controls" data-testid="controls-section">
       <div class="ck-section-head">
         <div class="ck-section-title-group">
-          <span class="ck-section-kicker">04 · Design System &amp; Portals</span>
+          <span class="ck-section-kicker">07 · Design System &amp; Portals</span>
           <h2 class="ck-section-title">Tokens, Controls, Portal Modal &amp; Toasts</h2>
           <p class="ck-section-desc">Global unstyled-control shield, stacking-context-immune modals portalled to <code>document.body</code>, and semantic alerts.</p>
         </div>
@@ -268,65 +354,64 @@
       </div>
     </section>
 
-    <!-- Section 5: 60-Second Prototype Scaffolder -->
+    <!-- Section 5: 85/15 Consulting Spine Playbook & 3-Template Scaffolder -->
     <section id="scaffold-section" class="ck-section" data-section="scaffold" data-testid="scaffold-section">
       <div class="ck-section-head">
         <div class="ck-section-title-group">
-          <span class="ck-section-kicker">05 · Scaffolder</span>
-          <h2 class="ck-section-title">60-Second Prototype Scaffolder</h2>
-          <p class="ck-section-desc">Bootstrap a standalone offline workspace with tokens, primitives, SQLite traces, and invariant checks pre-wired.</p>
+          <span class="ck-section-kicker">08 · 85/15 Consulting Spine Playbook</span>
+          <h2 class="ck-section-title">3-Template 60-Second Consultant Scaffolder</h2>
+          <p class="ck-section-desc">Reuse 85% of the craft spine (tokens, editorial soul, primitives, SQLite traces, 8 invariants) so every engagement spends 100% of its energy on the bespoke 15%.</p>
         </div>
+      </div>
+
+      <div class="ck-playbook-bar" aria-label="85/15 consulting split">
+        <div class="ck-playbook-85"><strong>85% Shared Spine</strong> · Tokens, Editorial Soul, Primitives, SQLite FTS5 Traces &amp; 8 Invariants</div>
+        <div class="ck-playbook-15"><strong>15% Bespoke</strong> · Domain logic &amp; data</div>
       </div>
 
       <div class="ck-two-col">
         <article class="ck-card">
           <div class="ck-card-head">
-            <h3 class="ck-card-title">CLI Commands &amp; Output Tree</h3>
+            <h3 class="ck-card-title">Copyable 60-Second Scaffold Commands</h3>
             <span class="badge" data-tone="pos">Zero npm install</span>
           </div>
           <div class="ck-code-block">
-            <code id="cmd-kit">./kit init client-portal --dir ./client-portal</code>
-            <button type="button" class="btn btn-ghost" data-copy-target="cmd-kit">Copy</button>
+            <code id="cmd-ops">./kit init ops-demo --template ops-workbench --dir ./ops-demo</code>
+            <button type="button" class="btn btn-ghost" data-copy-target="cmd-ops">Copy</button>
           </div>
           <div class="ck-code-block">
-            <code id="cmd-node">node packages/harness/bin/craft-init.mjs client-portal --dir ./client-portal</code>
-            <button type="button" class="btn btn-ghost" data-copy-target="cmd-node">Copy</button>
+            <code id="cmd-studio">./kit init memo-studio --template reading-studio --dir ./memo-studio</code>
+            <button type="button" class="btn btn-ghost" data-copy-target="cmd-studio">Copy</button>
           </div>
-          <pre class="ck-code-pre">client-portal/
-├── package.json            # npm start &amp; npm run check
-├── craft.invariants.json   # assetRoots: ["lib", "public"]
-├── server.mjs              # 127.0.0.1 server + guarded /api/traces
-├── public/
-│   ├── index.html          # Zero external URLs
-│   └── app.js              # Palette, Prefs Drawer, Portal Modal, Toasts
-└── lib/craft/
-    ├── LICENSE             # MIT notice preserved with vendored files
-    ├── tokens/             # tokens.css, base.css, density-motion.css, prefs.js
-    ├── primitives/         # primitives.css + JS primitives
-    └── harness/            # check-invariants.mjs, trace-store.mjs</pre>
+          <div class="ck-code-block">
+            <code id="cmd-decision">./kit init exec-review --template decision-hub --dir ./exec-review</code>
+            <button type="button" class="btn btn-ghost" data-copy-target="cmd-decision">Copy</button>
+          </div>
+          <pre class="ck-code-pre">Templates built into craft-init:
+1. ops-workbench   → KPIs, tables, drawer, palette, traces, invariants
+2. reading-studio  → Paper &amp; Ink split studio + spatial board + traces
+3. decision-hub    → Executive option cards + Copy Answers JSON loop</pre>
         </article>
 
         <article class="ck-card">
           <div class="ck-card-head">
-            <h3 class="ck-card-title">Starter Drop-In CSS &amp; ES Module Imports</h3>
+            <h3 class="ck-card-title">Drop-In Editorial &amp; Studio ES Module Imports</h3>
             <button type="button" class="btn btn-ghost" data-copy-target="snippet-imports">Copy Snippet</button>
           </div>
           <pre id="snippet-imports" class="ck-code-pre">&lt;!-- public/index.html (runs under strict default-src 'self' CSP) --&gt;
 &lt;link rel="stylesheet" href="/lib/craft/tokens/tokens.css"&gt;
+&lt;link rel="stylesheet" href="/lib/craft/tokens/editorial.css"&gt;
 &lt;link rel="stylesheet" href="/lib/craft/tokens/base.css"&gt;
 &lt;link rel="stylesheet" href="/lib/craft/tokens/density-motion.css"&gt;
 &lt;link rel="stylesheet" href="/lib/craft/primitives/primitives.css"&gt;
-&lt;script type="module" src="/app.js"&gt;&lt;/script&gt;
 
-// public/app.js (external ES module — 0 inline scripts, 0 external requests)
+// public/app.js — compose reusable primitives with zero build step
 import { createPrefsController } from '/lib/craft/tokens/prefs.js';
-import { createCommandPalette } from '/lib/craft/primitives/command-palette.js';
-import { createPrefsDrawer } from '/lib/craft/primitives/prefs-drawer.js';
-import { createPortalModal, createToastManager } from '/lib/craft/primitives/portal-toast.js';
+import { createSplitStudio } from '/lib/craft/primitives/split-studio.js';
+import { createSpatialBoard } from '/lib/craft/primitives/spatial-board.js';
 
 const prefs = createPrefsController();
-const drawer = createPrefsDrawer({ prefs });
-const toasts = createToastManager();</pre>
+prefs.set({ theme: 'paper' });</pre>
         </article>
       </div>
     </section>

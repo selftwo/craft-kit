@@ -14,7 +14,7 @@ Launcher: [./kit](./kit) · Package manifest: [./package.json](./package.json)
 | `./kit status` | Print running/stopped state and loopback URL. |
 | `./kit check [--json]` | Run all 8 repository invariants via [packages/harness/check-invariants.mjs](./packages/harness/check-invariants.mjs). |
 | `./kit test [args...]` | Run the Node.js unit test suite (`npm test` by default, or `node --test` with filter flags/files). |
-| `./kit init <app-name> [--dir <path>] [--force]` | Scaffold a standalone offline app via [packages/harness/bin/craft-init.mjs](./packages/harness/bin/craft-init.mjs). |
+| `./kit init <app-name> [--template ops-workbench\|reading-studio\|decision-hub] [--dir <path>] [--force]` | Scaffold a standalone offline app via [packages/harness/bin/craft-init.mjs](./packages/harness/bin/craft-init.mjs). |
 
 Direct bin equivalents:
 
@@ -29,7 +29,7 @@ All endpoints bind strictly to `127.0.0.1` and return `application/json; charset
 
 | Method & Path | Guard | Response Contract |
 | --- | --- | --- |
-| `GET /api/health` | Loopback read | `{ ok: true, name: "craft-kit", version: "0.1.0", port: 8798, offline: true }` |
+| `GET /api/health` | Loopback read | `{ ok: true, name: "craft-kit", version: "0.2.0", port: 8798, offline: true }` |
 | `GET /api/invariants` | Loopback read | Live output of `runInvariants(repoRoot)`: `{ ok, rootDir, checkedFiles, durationMs, rules: [{ id, status, violations }], violations, metrics: { totalBundleBytes, maxFileBytes, scannedFiles } }` |
 | `GET /api/traces` | Loopback read | `{ ok: true, query: "", matches: [], runs: [...], recentEvents: [...] }` |
 | `GET /api/traces?q=<query>` | Loopback read | Full-text SQLite FTS5 search via `store.search(q)`: `{ ok: true, query, matches: [{ id, runId, stepIndex, kind, label, status, snippet, createdAt }], runs }` |

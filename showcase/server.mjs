@@ -265,7 +265,7 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true,
         name: 'craft-kit',
-        version: '0.1.0',
+        version: '0.2.0',
         port: server.address()?.port ?? PORT,
         offline: true,
       });

@@ -1,14 +1,14 @@
 {
   "name": "@craft-kit/harness",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "license": "MIT",
   "engines": {
     "node": ">=26.0.0"
   },
   "peerDependencies": {
-    "@craft-kit/tokens": "^0.1.0",
-    "@craft-kit/primitives": "^0.1.0"
+    "@craft-kit/tokens": "^0.2.0",
+    "@craft-kit/primitives": "^0.2.0"
   },
   "files": [
     "LICENSE",

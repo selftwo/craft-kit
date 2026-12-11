@@ -165,7 +165,7 @@ case "${cmd}" in
     if [[ "${has_test_path}" -eq 1 ]]; then
       exec node --test "$@"
     fi
-    exec node --test "$@" test/prefs.test.mjs test/trace-store.test.mjs test/check-invariants.test.mjs test/craft-init.test.mjs
+    exec node --test "$@" test/prefs.test.mjs test/studio-board.test.mjs test/trace-store.test.mjs test/check-invariants.test.mjs test/craft-init.test.mjs
     ;;
   init) exec node "${ROOT_DIR}/packages/harness/bin/craft-init.mjs" "$@" ;;
   help|-h|--help) usage ;;
