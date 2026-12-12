@@ -3,6 +3,7 @@ import { promises as fs } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInvariants } from '../packages/harness/check-invariants.mjs';
+import { analyzeQuality } from '../packages/harness/quality.mjs';
 import { createTraceStore } from '../packages/harness/trace-store.mjs';
 
 const HOST = '127.0.0.1';
@@ -265,7 +266,7 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true,
         name: 'craft-kit',
-        version: '0.2.0',
+        version: '0.3.0',
         port: server.address()?.port ?? PORT,
         offline: true,
       });
@@ -273,6 +274,11 @@ const server = createServer(async (req, res) => {
 
     if (req.method === 'GET' && pathname === '/api/invariants') {
       const report = runInvariants(REPO_ROOT);
+      return sendJson(res, 200, report);
+    }
+
+    if (req.method === 'GET' && pathname === '/api/quality') {
+      const report = analyzeQuality(REPO_ROOT);
       return sendJson(res, 200, report);
     }
 
@@ -374,7 +380,7 @@ const server = createServer(async (req, res) => {
     let file = null;
     if (pathname === '/' || pathname === '/index.html') {
       file = await readStaticFile(SHOWCASE_DIR, 'index.html');
-    } else if (pathname === '/app.js' || pathname === '/showcase.css') {
+    } else if (pathname === '/app.js' || pathname === '/data.js' || pathname === '/showcase.css') {
       file = await readStaticFile(SHOWCASE_DIR, pathname.slice(1));
     } else if (pathname.startsWith('/packages/')) {
       file = await readStaticFile(PACKAGES_DIR, pathname.slice('/packages/'.length));

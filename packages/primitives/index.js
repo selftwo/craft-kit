@@ -30,6 +30,7 @@ export {
 
 export {
   EDITORIAL_RULES,
+  formatWordCount,
   highlightMarks,
   applyMarkDecision,
   diffWords,
@@ -41,6 +42,15 @@ export {
   CARD_KINDS,
   CARD_STAGES,
   nextCardStage,
+  rubberband,
   createBoardStore,
   createSpatialBoard,
 } from './spatial-board.js';
+
+export {
+  createConfirmButton,
+} from './confirm-button.js';
+
+export {
+  createDecisionCard,
+} from './decision-card.js';

@@ -9,111 +9,25 @@ import {
   createFirstDivergenceDiff,
   createSplitStudio,
   createSpatialBoard,
+  createConfirmButton,
+  createDecisionCard,
 } from '/packages/primitives/index.js';
+import {
+  RULE_META,
+  THEME_LABELS,
+  DENSITY_ROWS,
+  TOAST_SAMPLES,
+  SIGNAL_QUEUE_ITEMS,
+  STUDIO_SOURCE,
+  STUDIO_DRAFT,
+  BOARD_SECTIONS,
+  BOARD_CARDS,
+  DECISION_SAMPLE,
+  createBaseBrief,
+} from './data.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
-
-const RULE_META = {
-  'no-plaintext-secrets': {
-    category: 'Security',
-    contract: 'Zero API keys, tokens, or private keys in source',
-  },
-  'no-transition-all': {
-    category: 'CSS Craft',
-    contract: 'Explicit transition properties only (no transition: all)',
-  },
-  'no-mac-only-glyphs': {
-    category: 'Cross-Platform',
-    contract: 'Cross-platform labels (Ctrl+K), zero raw Mac glyphs',
-  },
-  'motion-duration-budget': {
-    category: 'Motion',
-    contract: 'All CSS transition/animation durations <= 180 ms',
-  },
-  'bundle-budget': {
-    category: 'Performance',
-    contract: 'Total JS+CSS <= 256 KB; max file <= 64 KB',
-  },
-  'no-dead-prose-links': {
-    category: 'Docs & HTML',
-    contract: 'Every relative Markdown/HTML link resolves on disk',
-  },
-  'no-unguarded-write-routes': {
-    category: 'Security',
-    contract: 'All POST/PUT/PATCH/DELETE handlers call an origin guard',
-  },
-  'no-external-network-assets': {
-    category: 'Offline',
-    contract: 'Zero http(s) asset URLs in HTML or CSS',
-  },
-};
-
-function createBaseBrief() {
-  return {
-    id: 'brief-zero-bloat-arch',
-    title: 'Zero-Bloat Client Prototype Architecture',
-    blocks: [
-      {
-        id: 'spine',
-        heading: '1. Single-Spine Local Architecture',
-        summary: 'Ship one loopback Node.js server with zero external dependencies so demos run identically on airplane Wi-Fi or locked-down client laptops.',
-        full: 'Ship one loopback Node.js server bound strictly to 127.0.0.1 with zero runtime dependencies and zero build toolchains. Every CSS token file, ES module primitive, and SQLite trace database lives locally on disk so stakeholder walkthroughs never stall on corporate proxies, expired tokens, or CDN outages.',
-      },
-      {
-        id: 'tokens',
-        heading: '2. Design Tokens & Density Discipline',
-        summary: 'Control Light/Dark theme, Comfortable (42px) vs Compact (28px) row density, and a hard motion kill-switch via root data attributes.',
-        full: 'Centralize visual taste inside three small stylesheets: tokens.css for semantic light/dark palettes, base.css for an unstyled-control shield and tabular numerals, and density-motion.css for measurable Comfortable (42px) vs Compact (28px) density scaling plus a 0-animation motion kill-switch.',
-      },
-      {
-        id: 'traces',
-        heading: '3. Verifiable SQLite Traces & First-Divergence Diff',
-        summary: 'Persist agent runs to node:sqlite with FTS5 search, automatic secret redaction, and instant step-level first-divergence highlighting.',
-        full: 'Every workflow execution writes structured events to an append-only JSONL log and a local SQLite database with FTS5 indexing. Sensitive headers and API keys are redacted before touching disk, and comparing a baseline prompt against a candidate highlights the exact first step where behavior diverges.',
-      },
-      {
-        id: 'handoff',
-        heading: '4. Agent-Ready Directive Handoff',
-        summary: 'Capture inline (( directive )), [FREEZE], and [?] notes per block and export structured JSON or Markdown straight to the next coding pass.',
-        full: 'Reviewers annotate individual sections inline using lightweight directive, freeze, and question tags persisted in localStorage. One click exports a deterministic JSON or Markdown handoff stamped with the FNV-1a content hash so implementing agents know exactly which revision was reviewed.',
-      },
-    ],
-  };
-}
-
-const SIGNAL_QUEUE_ITEMS = [
-  {
-    id: 'sig-1',
-    title: 'Brief: Zero-Bloat Client Prototype Architecture',
-    meta: 'Reader · Architecture memo · v1.0',
-    signal: 'unread',
-  },
-  {
-    id: 'sig-2',
-    title: 'Release Gate · Candidate Prompt v2',
-    meta: 'Diff · Diverged at Step #4 (select_asset_delivery)',
-    signal: 'blocked',
-  },
-  {
-    id: 'sig-3',
-    title: 'Token Contract · Compact Density Scale',
-    meta: 'Tokens · 42px -> 28px table & control scaling updated',
-    signal: 'changed',
-  },
-  {
-    id: 'sig-4',
-    title: 'Security Gate · Guarded Write Routes',
-    meta: 'Invariants · assertLocalOrigin active on /api/traces',
-    signal: 'seen',
-  },
-  {
-    id: 'sig-5',
-    title: 'Discovery Intake · Air-Gapped Portal Checklist',
-    meta: 'Scaffolder · Pending reviewer confirmation',
-    signal: 'unread',
-  },
-];
 
 function formatKb(bytes) {
   return `${Math.round(bytes / 1024)} KB`;
@@ -143,11 +57,20 @@ document.addEventListener('DOMContentLoaded', () => {
     shortcuts: true,
   });
 
+  // Scroll-triggered header hairline (Anomaly SCROLL_RULE)
+  const topbar = $('#showcase-topbar');
+  function syncScrollHeader() {
+    if (!topbar) return;
+    topbar.setAttribute('data-scrolled', window.scrollY > 4 ? 'true' : 'false');
+  }
+  window.addEventListener('scroll', syncScrollHeader, { passive: true });
+  syncScrollHeader();
+
   // Portal modal demonstrating stacking-context immunity from view-transition-name card
   const modalBody = document.createElement('div');
   modalBody.innerHTML =
     `<p style="margin-top:0">This dialog was triggered from inside a card styled with <code>view-transition-name: kitchen-sink-card</code>.</p>` +
-    `<p style="margin-bottom:0">Because <code>createPortalModal</code> mounts directly on <code>document.body</code> at <code>var(--z-modal)</code>, it stays centered over the entire viewport with a working Escape and Tab focus trap.</p>`;
+    `<p style="margin-bottom:0">Because <code>createPortalModal</code> mounts directly on <code>document.body</code> at <code>var(--z-modal)</code> and enters via <code>@starting-style</code>, it stays centered with smooth asymmetric timing and a working Tab focus trap.</p>`;
   const modalDoneBtn = document.createElement('button');
   modalDoneBtn.type = 'button';
   modalDoneBtn.className = 'btn btn-primary';
@@ -164,25 +87,21 @@ document.addEventListener('DOMContentLoaded', () => {
     toasts.show({ title: 'Modal confirmed', message: 'Focus returned to trigger button.', tone: 'pos' });
   });
 
-  // Sync topbar status pill, Editorial theme picker & Workspace Mode KPI card
+  // Sync topbar status pill, theme/density/mode pickers & Workspace Mode KPI card
   const statusPill = $('#prefs-status-pill');
   const kpiModeVal = $('#kpi-mode-value');
   const kpiModeDelta = $('#kpi-mode-delta');
   const editorialThemeBadge = $('#editorial-theme-badge');
   const themePickButtons = $$('[data-theme-pick]');
-
-  const THEME_LABELS = {
-    light: 'Light',
-    dark: 'Dark',
-    paper: 'Paper & Ink',
-    charcoal: 'Warm Charcoal',
-  };
+  const densityPickButtons = $$('[data-density-pick]');
+  const modePickButtons = $$('[data-mode-pick]');
 
   function syncPrefReadouts(state = prefs.get()) {
     const themeLabel = THEME_LABELS[state.theme] || capitalize(state.theme);
     const densityLabel = capitalize(state.density);
-    const rowPx = state.density === 'compact' ? '28px' : '42px';
+    const rowPx = DENSITY_ROWS[state.density] || '42px';
     const motionLabel = state.motion === 'on' ? 'Motion ON' : 'Motion OFF';
+    const surfaceMode = prefs.getSurfaceMode();
 
     if (statusPill) {
       statusPill.textContent = `${themeLabel} · ${densityLabel} · ${motionLabel}`;
@@ -191,13 +110,19 @@ document.addEventListener('DOMContentLoaded', () => {
       kpiModeVal.textContent = `${densityLabel} · ${rowPx}`;
     }
     if (kpiModeDelta) {
-      kpiModeDelta.textContent = `${themeLabel} · ${motionLabel}`;
+      kpiModeDelta.textContent = `${themeLabel} · ${capitalize(surfaceMode)} · ${motionLabel}`;
     }
     if (editorialThemeBadge) {
-      editorialThemeBadge.textContent = `data-theme="${state.theme}"`;
+      editorialThemeBadge.textContent = `data-theme="${state.theme}" · ${surfaceMode}`;
     }
     for (const btn of themePickButtons) {
       btn.setAttribute('aria-pressed', btn.getAttribute('data-theme-pick') === state.theme ? 'true' : 'false');
+    }
+    for (const btn of densityPickButtons) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-density-pick') === state.density ? 'true' : 'false');
+    }
+    for (const btn of modePickButtons) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-mode-pick') === surfaceMode ? 'true' : 'false');
     }
   }
 
@@ -207,8 +132,33 @@ document.addEventListener('DOMContentLoaded', () => {
       prefs.set({ theme: nextTheme });
       toasts.show({
         title: `Theme: ${THEME_LABELS[nextTheme] || capitalize(nextTheme)}`,
-        message: `Applied data-theme="${nextTheme}" across the workspace.`,
+        message: `Applied data-theme="${nextTheme}" across the sanctuary.`,
         tone: 'pos',
+      });
+    });
+  }
+
+  for (const btn of densityPickButtons) {
+    btn.addEventListener('click', () => {
+      const nextDensity = btn.getAttribute('data-density-pick');
+      prefs.set({ density: nextDensity });
+      toasts.show({
+        title: `Density: ${capitalize(nextDensity)}`,
+        message: `Row height scaled to ${DENSITY_ROWS[nextDensity] || '42px'}.`,
+        tone: 'info',
+      });
+    });
+  }
+
+  for (const btn of modePickButtons) {
+    btn.addEventListener('click', () => {
+      const nextMode = btn.getAttribute('data-mode-pick');
+      prefs.setSurfaceMode(nextMode);
+      syncPrefReadouts();
+      toasts.show({
+        title: `Surface Mode: ${capitalize(nextMode)}`,
+        message: nextMode === 'prosumer' ? 'Tactile blur & sanctuary pacing active.' : 'Crisp zero-blur enterprise speed active.',
+        tone: 'info',
       });
     });
   }
@@ -224,8 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function setActiveTab(tabId) {
     activeTab = tabId;
     for (const btn of tabButtons) {
-      const selected = btn.getAttribute('data-tab') === tabId;
-      btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+      btn.setAttribute('aria-selected', btn.getAttribute('data-tab') === tabId ? 'true' : 'false');
     }
     for (const sec of sections) {
       const secId = sec.getAttribute('data-section');
@@ -247,81 +196,78 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Section 0B: Split Read/Write Editorial Studio
+  // Section 02: DecisionCard + SettleGuard & ConfirmButton
+  const decisionCard = createDecisionCard({
+    container: $('#decision-card-mount'),
+    ...DECISION_SAMPLE,
+    onApprove: () => {
+      toasts.show({ title: 'Decision approved', message: 'SettleGuard cleared and release promoted.', tone: 'pos' });
+    },
+    onReject: () => {
+      toasts.show({ title: 'Held for review', message: 'Decision rejected safely without delay.', tone: 'warn' });
+    },
+  });
+
+  $('#rearm-settle-btn')?.addEventListener('click', () => {
+    decisionCard.resetSettle();
+    toasts.show({ title: 'SettleGuard re-armed', message: 'Approve button locked for 600ms to prevent mis-clicks.', tone: 'info' });
+  });
+
+  const confirmNotesStatus = $('#confirm-notes-status');
+  createConfirmButton({
+    container: $('#confirm-notes-mount'),
+    label: 'Clear Notes',
+    armedLabel: 'Confirm Clear',
+    armDurationMs: 4000,
+    onArm: () => {
+      if (confirmNotesStatus) confirmNotesStatus.textContent = 'Armed · click again within 4s or press Esc';
+    },
+    onDisarm: (reason) => {
+      if (confirmNotesStatus) confirmNotesStatus.textContent = `Disarmed (${reason}) · safe, nothing deleted`;
+    },
+    onConfirm: () => {
+      if (confirmNotesStatus) confirmNotesStatus.textContent = 'Cleared scratch notes in place · zero modal needed';
+      toasts.show({ title: 'Scratch notes cleared', message: 'Executed via two-step in-place ConfirmButton.', tone: 'pos' });
+    },
+  });
+
+  const confirmAnnStatus = $('#confirm-ann-status');
+  createConfirmButton({
+    container: $('#confirm-ann-mount'),
+    label: 'Purge Demo',
+    armedLabel: 'Confirm Purge',
+    armDurationMs: 4000,
+    onArm: () => {
+      if (confirmAnnStatus) confirmAnnStatus.textContent = 'Armed · 4s countdown active';
+    },
+    onDisarm: (reason) => {
+      if (confirmAnnStatus) confirmAnnStatus.textContent = `Disarmed (${reason}) · preserved`;
+    },
+    onConfirm: () => {
+      if (confirmAnnStatus) confirmAnnStatus.textContent = 'Demo annotations purged cleanly';
+      toasts.show({ title: 'Demo annotations purged', message: 'Confirmed in place.', tone: 'warn' });
+    },
+  });
+
+  // Section 03: Split Read/Write Editorial Studio
   createSplitStudio({
     container: $('#split-studio-mount'),
     storageKey: 'craft-kit:showcase-studio',
-    source: {
-      title: 'Primary Research Notes',
-      sections: [
-        {
-          id: 'src-cadence',
-          heading: 'Field Note 01 · Prototype Cadence',
-          text: 'Solo consultants spend 65% of week one rebuilding tables, drawers, and theme switches before testing a single client hypothesis.',
-          quote: 'Solo consultants spend 65% of week one rebuilding tables, drawers, and theme switches.',
-        },
-        {
-          id: 'src-editorial',
-          heading: 'Field Note 02 · Editorial Trust',
-          text: 'Decision makers read 64ch serif memos twice as carefully as dense slide decks when every metric links to local proof.',
-          quote: 'Decision makers read 64ch serif memos twice as carefully as dense slide decks.',
-        },
-      ],
-    },
-    draft: 'Our team can leverage craft-kit in order to cut prototype setup time by 85% in Q2 2026. The engagement owner must approve the very lean 256KB bundle budget before handoff.',
+    source: STUDIO_SOURCE,
+    draft: STUDIO_DRAFT,
     onToast: (payload) => toasts.show(payload),
   });
 
-  // Section 0C: Spatial Board (Lanes | Spatial Canvas)
+  // Section 04: Spatial Board (Lanes | Compositor translate3d Spatial Canvas)
   createSpatialBoard({
     container: $('#spatial-board-mount'),
     storageKey: 'craft-kit:showcase-board',
-    sections: [
-      { id: 'sec-framing', title: 'I. Framing & Thesis', x: 20, y: 16 },
-      { id: 'sec-evidence', title: 'II. Proof & Open Calls', x: 304, y: 16 },
-    ],
-    cards: [
-      {
-        id: 'card-prose',
-        kind: 'prose',
-        stage: 'final',
-        title: '85/15 Spine Thesis',
-        body: 'Reuse tokens, studio primitives, SQLite traces, and 8 invariants across every client prototype.',
-        x: 20,
-        y: 64,
-      },
-      {
-        id: 'card-quote',
-        kind: 'quote',
-        stage: 'sketched',
-        title: 'Editorial Measure Quote',
-        body: '"Warm Paper & Ink makes an internal prototype feel like a finished publication."',
-        x: 20,
-        y: 224,
-      },
-      {
-        id: 'card-figure',
-        kind: 'figure',
-        stage: 'sketched',
-        title: 'Bundle Footprint Fig. 1',
-        body: 'Zero-dep modular ESM + CSS staying strictly under 256 KB with 0 external requests.',
-        x: 304,
-        y: 64,
-      },
-      {
-        id: 'card-question',
-        kind: 'question',
-        stage: 'idea',
-        title: 'Default Template Choice',
-        body: 'Should new advisory memos start in reading-studio or decision-hub by default?',
-        x: 304,
-        y: 224,
-      },
-    ],
+    sections: BOARD_SECTIONS,
+    cards: BOARD_CARDS,
     onToast: (payload) => toasts.show(payload),
   });
 
-  // Section 1: Reader & Annotator
+  // Section 05: Reader & Annotator
   let briefRevision = 0;
   const reader = createReaderAnnotator({
     container: $('#reader-mount'),
@@ -350,7 +296,7 @@ document.addEventListener('DOMContentLoaded', () => {
     toasts.show({ title: 'Brief reset', message: 'Restored original baseline document.', tone: 'info' });
   });
 
-  // Section 2A: Signals Strip & Queue
+  // Section 06A: Signals Strip & Queue
   const queueListEl = $('#signals-queue-list');
   function renderQueue(items) {
     if (!queueListEl) return;
@@ -394,7 +340,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   renderQueue(SIGNAL_QUEUE_ITEMS);
 
-  // Section 2B: First-Divergence Diff hydrated from /api/diff
+  // Section 06B: First-Divergence Diff hydrated from /api/diff
   const diffMetaBadge = $('#diff-meta-badge');
   const diffView = createFirstDivergenceDiff({
     container: $('#diff-mount'),
@@ -432,7 +378,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Section 2C: FTS5 Trace Search & Live Secret Redaction
+  // Section 06C: FTS5 Trace Search & Live Secret Redaction
   const traceResultsEl = $('#trace-results');
   const traceSearchInput = $('#trace-search-input');
   const redactedWrap = $('#redacted-output-wrap');
@@ -451,7 +397,6 @@ document.addEventListener('DOMContentLoaded', () => {
     for (const item of items.slice(0, 8)) {
       const row = document.createElement('div');
       row.className = 'ck-trace-item';
-
       const left = document.createElement('div');
       left.className = 'ck-trace-item-left';
 
@@ -485,11 +430,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      if (query) {
-        renderTraceRows(data.matches || [], true);
-      } else {
-        renderTraceRows(data.recentEvents || [], false);
-      }
+      renderTraceRows(query ? (data.matches || []) : (data.recentEvents || []), Boolean(query));
     } catch (err) {
       toasts.show({ title: 'Trace search failed', message: err.message, tone: 'neg' });
     }
@@ -506,7 +447,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   $('#log-redacted-trace-btn')?.addEventListener('click', async () => {
-    // Dynamically assemble synthetic demo credential strings at runtime so static scanners stay clean
     const demoToken = ['sk', 'demo', 'showcase', '9041827364551234'].join('-');
     const demoBearer = `Bearer ${['tok', 'demo', 'session', '77410293'].join('_')}`;
     try {
@@ -538,13 +478,29 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Section 3: Live Executable Invariants
+  // Section 07: Live Executable Invariants & Numeric Quality
   const invariantsTbody = $('#invariants-tbody');
   const invariantsSummaryBadge = $('#invariants-summary-badge');
   const kpiInvVal = $('#kpi-invariants-value');
   const kpiInvDelta = $('#kpi-invariants-delta');
   const kpiBundleVal = $('#kpi-bundle-value');
   const kpiBundleDelta = $('#kpi-bundle-delta');
+
+  async function loadQuality() {
+    try {
+      const res = await fetch('/api/quality');
+      if (!res.ok) return;
+      const report = await res.json();
+      const s = report.summary || {};
+      if ($('#qual-files')) $('#qual-files').textContent = String(s.filesScanned ?? '—');
+      if ($('#qual-lines')) $('#qual-lines').textContent = `${s.maxFileLines ?? '—'} / ${report.thresholds?.maxLines ?? 800}`;
+      if ($('#qual-depth')) $('#qual-depth').textContent = String(s.maxNestingDepth ?? '—');
+      if ($('#qual-cc')) $('#qual-cc').textContent = String(s.maxCyclomatic ?? '—');
+      if ($('#qual-slop')) $('#qual-slop').textContent = `${s.scratchSlopCount ?? 0} stray`;
+    } catch {
+      // Non-blocking quality panel.
+    }
+  }
 
   async function loadInvariants(showToast = false) {
     try {
@@ -555,6 +511,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const totalRules = report.rules.length;
       const passedRules = report.rules.filter((r) => r.status === 'pass').length;
       const totalKb = formatKb(report.metrics.totalBundleBytes);
+      const gzipKb = `${(report.metrics.totalGzipBytes / 1024).toFixed(1)} KB`;
       const maxKb = formatKb(report.metrics.maxFileBytes);
       const durationMs = Math.round(report.durationMs);
 
@@ -563,10 +520,10 @@ document.addEventListener('DOMContentLoaded', () => {
         kpiInvDelta.textContent = `${report.violations.length} violations · ${report.checkedFiles} files`;
         kpiInvDelta.setAttribute('data-tone', report.ok ? 'pos' : 'neg');
       }
-      if (kpiBundleVal) kpiBundleVal.textContent = `${totalKb} / 256 KB`;
+      if (kpiBundleVal) kpiBundleVal.textContent = `${gzipKb} gz`;
       if (kpiBundleDelta) {
-        kpiBundleDelta.textContent = `Largest file ${maxKb} / 64 KB`;
-        kpiBundleDelta.setAttribute('data-tone', report.metrics.totalBundleBytes <= 262144 ? 'pos' : 'neg');
+        kpiBundleDelta.textContent = `${totalKb} raw / 320 KB · max ${maxKb}`;
+        kpiBundleDelta.setAttribute('data-tone', report.metrics.totalBundleBytes <= 327680 ? 'pos' : 'neg');
       }
       if (invariantsSummaryBadge) {
         invariantsSummaryBadge.textContent = `${passedRules}/${totalRules} PASS · ${durationMs} ms`;
@@ -600,7 +557,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
           const tdContract = document.createElement('td');
           tdContract.textContent = rule.id === 'bundle-budget'
-            ? `${meta.contract} (${totalKb} total, ${maxKb} max)`
+            ? `${meta.contract} (${totalKb} raw, ${gzipKb} gzip)`
             : meta.contract;
 
           tr.append(tdRule, tdCat, tdStatus, tdViol, tdContract);
@@ -620,7 +577,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  $('#rerun-invariants')?.addEventListener('click', () => loadInvariants(true));
+  $('#rerun-invariants')?.addEventListener('click', () => {
+    loadInvariants(true);
+    loadQuality();
+  });
   $('#diag-check-btn')?.addEventListener('click', () => {
     jumpToSection('invariants', 'invariants-section');
     loadInvariants(true);
@@ -629,12 +589,12 @@ document.addEventListener('DOMContentLoaded', () => {
     toasts.show({ title: 'Diagnostic acknowledged', message: 'Origin guard confirmed active.', tone: 'info' });
   });
 
-  // Section 4: Controls, Portal Modal & Toast triggers
+  // Section 08: Controls, Portal Modal & Toast triggers
   $('#open-modal-btn')?.addEventListener('click', () => portalModal.open());
   $('#unclassed-demo-btn')?.addEventListener('click', () => {
     toasts.show({
       title: 'Unstyled-control shield',
-      message: 'Native <button> inherited crisp height, border, and focus rings with zero classes.',
+      message: 'Native <button> inherited tactile scale(0.97) press and crisp focus rings.',
       tone: 'info',
     });
   });
@@ -642,12 +602,6 @@ document.addEventListener('DOMContentLoaded', () => {
     toasts.show({ title: 'Ghost action', message: 'Secondary action triggered cleanly.', tone: 'info' });
   });
 
-  const TOAST_SAMPLES = {
-    info: { title: 'Offline loopback active', message: 'Serving tokens and SQLite API from 127.0.0.1.', tone: 'info' },
-    pos: { title: 'Invariant gate passed', message: 'All 8 repository rules passed with 0 violations.', tone: 'pos' },
-    warn: { title: 'Brief changed since last read', message: 'FNV-1a hash mismatch detected in reader.', tone: 'warn' },
-    neg: { title: 'First divergence at Step #4', message: 'Candidate run violated offline asset policy.', tone: 'neg' },
-  };
   for (const btn of $$('[data-toast-tone]')) {
     btn.addEventListener('click', () => {
       const tone = btn.getAttribute('data-toast-tone');
@@ -655,7 +609,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Section 5: Copy buttons
+  // Section 09: Copy buttons
   for (const btn of $$('[data-copy-target]')) {
     btn.addEventListener('click', () => {
       const targetId = btn.getAttribute('data-copy-target');
@@ -664,7 +618,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Command Palette (Ctrl+K) with 12 working commands
+  // Command Palette (Ctrl+K, 0ms instant motion)
   const palette = createCommandPalette({
     shortcut: 'Ctrl+K',
     placeholder: 'Type a command or jump to a section…',
@@ -681,14 +635,14 @@ document.addEventListener('DOMContentLoaded', () => {
         },
       },
       {
-        id: 'density-comfortable',
+        id: 'density-workspace',
         group: 'Workspace',
-        label: 'Switch to Comfortable Density',
-        description: 'Restore 42px table rows and 32px controls',
-        keywords: ['density', 'comfortable', '42px', 'table'],
+        label: 'Switch to Workspace Density (52px)',
+        description: 'Generous fine-dining sanctuary cadence',
+        keywords: ['density', 'workspace', '52px', 'utility', 'vault'],
         action: () => {
-          prefs.set({ density: 'comfortable' });
-          toasts.show({ title: 'Density: Comfortable', message: 'Row height scaled to 42px.', tone: 'pos' });
+          prefs.set({ density: 'workspace' });
+          toasts.show({ title: 'Density: Workspace', message: 'Row height scaled to 52px.', tone: 'pos' });
         },
       },
       {
@@ -699,14 +653,14 @@ document.addEventListener('DOMContentLoaded', () => {
         keywords: ['motion', 'animation', 'reduce', 'kill'],
         action: () => {
           const next = prefs.toggle('motion');
-          toasts.show({ title: `Motion ${next.motion.toUpperCase()}`, message: next.motion === 'off' ? '0 running animations active.' : '<= 180ms transitions enabled.', tone: 'info' });
+          toasts.show({ title: `Motion ${next.motion.toUpperCase()}`, message: next.motion === 'off' ? '0 running animations active.' : 'Semantic motion curves enabled.', tone: 'info' });
         },
       },
       {
         id: 'toggle-theme',
         group: 'Workspace',
         label: 'Toggle Dark / Light Theme',
-        description: 'Switch editorial surface & ink tokens instantly',
+        description: 'Switch surface & ink tokens instantly',
         keywords: ['theme', 'dark', 'light', 'color'],
         action: () => {
           const next = prefs.toggle('theme');
@@ -717,22 +671,22 @@ document.addEventListener('DOMContentLoaded', () => {
         id: 'theme-paper',
         group: 'Workspace',
         label: 'Switch to Paper & Ink Theme',
-        description: 'Warm rag paper, 64ch serif measure & terracotta margin accent',
+        description: 'Warm linen rag canvas, raised sanctuary panel & terracotta margin',
         keywords: ['paper', 'ink', 'editorial', 'serif', 'warm'],
         action: () => {
           prefs.set({ theme: 'paper' });
-          toasts.show({ title: 'Theme: Paper & Ink', message: 'Editorial soul theme active.', tone: 'pos' });
+          toasts.show({ title: 'Theme: Paper & Ink', message: 'Fine-dining paper sanctuary active.', tone: 'pos' });
         },
       },
       {
         id: 'theme-charcoal',
         group: 'Workspace',
         label: 'Switch to Warm Charcoal Theme',
-        description: 'Late-night espresso charcoal surfaces with sage & terracotta accents',
+        description: 'Candlelight espresso surfaces with parchment ink & sage accents',
         keywords: ['charcoal', 'editorial', 'serif', 'warm', 'night'],
         action: () => {
           prefs.set({ theme: 'charcoal' });
-          toasts.show({ title: 'Theme: Warm Charcoal', message: 'Warm study theme active.', tone: 'pos' });
+          toasts.show({ title: 'Theme: Warm Charcoal', message: 'Candlelight charcoal sanctuary active.', tone: 'pos' });
         },
       },
       {
@@ -745,21 +699,18 @@ document.addEventListener('DOMContentLoaded', () => {
         action: () => drawer.open(),
       },
       {
-        id: 'reset-prefs',
-        group: 'Workspace',
-        label: 'Reset Workspace Preferences',
-        description: 'Restore Light · Comfortable · Motion ON',
-        keywords: ['reset', 'defaults'],
-        action: () => {
-          prefs.reset();
-          toasts.show({ title: 'Preferences reset', message: 'Restored Light · Comfortable · Motion ON.', tone: 'info' });
-        },
+        id: 'jump-trust',
+        group: 'Navigate',
+        label: 'Jump to DecisionCard & ConfirmButton',
+        description: 'Verified facts vs unverified well + SettleGuard & 4s arming',
+        keywords: ['decision', 'confirm', 'trust', 'settle'],
+        action: () => jumpToSection('trust', 'trust-section'),
       },
       {
         id: 'jump-studio',
         group: 'Navigate',
         label: 'Jump to Split Read/Write Studio',
-        description: 'Quote pinning, Red/Blue/Amber marks & word diff',
+        description: 'Quote pinning, origin-aware marks & word diff',
         keywords: ['split', 'studio', 'write', 'marks', 'diffwords'],
         action: () => jumpToSection('studio', 'studio-section'),
       },
@@ -767,57 +718,25 @@ document.addEventListener('DOMContentLoaded', () => {
         id: 'jump-board',
         group: 'Navigate',
         label: 'Jump to Spatial Board',
-        description: 'Lanes | Spatial Canvas drag-and-drop pinboard',
+        description: 'Lanes | translate3d Spatial Canvas pinboard',
         keywords: ['board', 'spatial', 'canvas', 'lanes', 'cards'],
         action: () => jumpToSection('board', 'board-section'),
       },
       {
-        id: 'jump-reader',
-        group: 'Navigate',
-        label: 'Jump to Reader & Annotator',
-        description: 'Scan/Full brief, freshness hash, inline directives',
-        keywords: ['reader', 'brief', 'annotate', 'handoff'],
-        action: () => jumpToSection('reader', 'reader-section'),
-      },
-      {
-        id: 'jump-diff',
-        group: 'Navigate',
-        label: 'Jump to First-Divergence Diff',
-        description: 'Compare baseline vs candidate SQLite runs',
-        keywords: ['diff', 'divergence', 'traces', 'sqlite', 'fts5'],
-        action: () => jumpToSection('diff', 'diff-section'),
-      },
-      {
         id: 'jump-invariants',
         group: 'Navigate',
-        label: 'Jump to Executable Invariants',
-        description: 'Inspect all 8 repository guardrail rules',
-        keywords: ['invariants', 'rules', 'budget', 'security'],
+        label: 'Jump to Invariants & Quality',
+        description: 'Inspect 12 live guardrails and numeric complexity metrics',
+        keywords: ['invariants', 'rules', 'budget', 'quality', 'security'],
         action: () => jumpToSection('invariants', 'invariants-section'),
-      },
-      {
-        id: 'rerun-invariants',
-        group: 'Actions',
-        label: 'Re-run Invariants',
-        description: 'Execute live repository check via /api/invariants',
-        keywords: ['check', 'verify', 'invariants', 'audit'],
-        action: () => loadInvariants(true),
       },
       {
         id: 'open-modal',
         group: 'Actions',
         label: 'Open Portal Modal',
-        description: 'Test stacking-context-immune body portal',
+        description: 'Test @starting-style body portal',
         keywords: ['modal', 'portal', 'dialog'],
         action: () => portalModal.open(),
-      },
-      {
-        id: 'fire-toast',
-        group: 'Actions',
-        label: 'Fire Demo Toast',
-        description: 'Show a live notification in the toast stack',
-        keywords: ['toast', 'notification', 'alert'],
-        action: () => toasts.show(TOAST_SAMPLES.pos),
       },
     ],
   });
@@ -845,26 +764,19 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
     const localCount = Math.max(0, entries.length - externalCount);
-    if (netValue) {
-      netValue.textContent = `${externalCount} external`;
-    }
+    if (netValue) netValue.textContent = `${externalCount} external`;
     if (netDelta) {
       netDelta.dataset.tone = externalCount === 0 ? 'pos' : 'neg';
       netDelta.textContent = `127.0.0.1:${port} · ${localCount} local resources`;
     }
   }
 
-  // Hydrate health port + live endpoints
   fetch('/api/health')
     .then((r) => (r.ok ? r.json() : null))
-    .then((info) => {
-      updateNetworkKpi(info?.port || window.location.port || 8798);
-    })
-    .catch(() => {
-      updateNetworkKpi(window.location.port || 8798);
-    });
+    .then((info) => updateNetworkKpi(info?.port || window.location.port || 8798))
+    .catch(() => updateNetworkKpi(window.location.port || 8798));
 
-  Promise.all([loadInvariants(false), loadDiff(), loadTraces('')]).finally(() => {
+  Promise.all([loadInvariants(false), loadQuality(), loadDiff(), loadTraces('')]).finally(() => {
     updateNetworkKpi(window.location.port || 8798);
   });
 });

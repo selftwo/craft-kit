@@ -1,7 +1,7 @@
 {
   "name": "@craft-kit/primitives",
-  "version": "0.2.0",
-  "description": "Zero-dependency vanilla UI primitives: command palette, preferences drawer, portalled modal & toasts, reader annotator, first-divergence diff, split editorial studio, and spatial pinboard.",
+  "version": "0.3.0",
+  "description": "Zero-dependency vanilla UI primitives: instant command palette, preferences drawer, portalled modal & Sonner-style toasts, reader annotator, first-divergence diff, split editorial studio, compositor spatial pinboard, in-place ConfirmButton, and trust-separated DecisionCard.",
   "type": "module",
   "license": "MIT",
   "main": "./index.js",
@@ -14,7 +14,9 @@
     "./reader-annotator": "./reader-annotator.js",
     "./diff-signals": "./diff-signals.js",
     "./split-studio": "./split-studio.js",
-    "./spatial-board": "./spatial-board.js"
+    "./spatial-board": "./spatial-board.js",
+    "./confirm-button": "./confirm-button.js",
+    "./decision-card": "./decision-card.js"
   },
   "files": [
     "LICENSE",
@@ -26,6 +28,8 @@
     "diff-signals.js",
     "split-studio.js",
     "spatial-board.js",
+    "confirm-button.js",
+    "decision-card.js",
     "index.js"
   ]
 }

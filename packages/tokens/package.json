@@ -1,7 +1,7 @@
 {
   "name": "@craft-kit/tokens",
-  "version": "0.2.0",
-  "description": "Zero-dependency, offline-first design tokens, Editorial Soul themes (Paper & Ink, Warm Charcoal), base styles, density/motion controls, and preferences controller.",
+  "version": "0.3.0",
+  "description": "Zero-dependency, offline-first design tokens, fine-dining Editorial Soul themes (Paper & Ink, Warm Charcoal), 4-level overhead-lit surfaces, 5 density profiles, semantic motion curves, and preferences controller.",
   "type": "module",
   "license": "MIT",
   "main": "./index.js",

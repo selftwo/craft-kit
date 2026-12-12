@@ -1,7 +1,7 @@
 {
   "name": "craft-kit",
-  "version": "0.2.0",
-  "description": "Zero-bloat, offline-first reusable Component, Editorial Soul, CLI, Trace & Invariants spine for solo consultants, AI product builders, and lean agencies.",
+  "version": "0.3.0",
+  "description": "Zero-bloat, offline-first reusable Component, Editorial Soul, CLI, Trace, Quality & Invariants spine for solo consultants, AI product builders, and lean agencies.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -12,12 +12,14 @@
   ],
   "bin": {
     "craft-init": "./packages/harness/bin/craft-init.mjs",
-    "craft-check": "./packages/harness/check-invariants.mjs"
+    "craft-check": "./packages/harness/check-invariants.mjs",
+    "craft-quality": "./packages/harness/quality.mjs"
   },
   "scripts": {
     "start": "node showcase/server.mjs",
     "check": "node packages/harness/check-invariants.mjs .",
-    "test": "node --test test/prefs.test.mjs test/studio-board.test.mjs test/trace-store.test.mjs test/check-invariants.test.mjs test/craft-init.test.mjs",
+    "quality": "node packages/harness/quality.mjs .",
+    "test": "node --test test/prefs.test.mjs test/studio-board.test.mjs test/trace-store.test.mjs test/check-invariants.test.mjs test/craft-init.test.mjs test/v03-primitives-quality.test.mjs",
     "test:e2e": "node test/e2e.mjs"
   },
   "keywords": [
@@ -28,6 +30,8 @@
     "invariants",
     "sqlite-traces",
     "command-palette",
-    "reader-annotator"
+    "reader-annotator",
+    "decision-card",
+    "confirm-button"
   ]
 }

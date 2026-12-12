@@ -1,4 +1,4 @@
-/* @craft-kit/primitives — Portalled Modal (always mounted on document.body) and Toast Manager */
+/* @craft-kit/primitives v0.3 — Portalled Modal (interruptible @starting-style) & Sonner-principle Toast Manager */
 
 function getFocusable(container) {
   if (!container) return [];
@@ -11,6 +11,11 @@ function getFocusable(container) {
     '[tabindex]:not([tabindex="-1"])',
   ].join(',');
   return Array.from(container.querySelectorAll(selector));
+}
+
+function isMotionOff() {
+  if (typeof document === 'undefined' || !document.documentElement) return true;
+  return document.documentElement.getAttribute('data-motion') === 'off';
 }
 
 function setContent(target, content) {
@@ -39,6 +44,7 @@ export function createPortalModal({
   onClose,
 } = {}) {
   let isOpen = false;
+  let closeTimer = null;
   let previouslyFocused = null;
   let backdrop = null;
   let modal = null;
@@ -121,9 +127,16 @@ export function createPortalModal({
 
   function open() {
     ensureDom();
-    if (!backdrop || isOpen) return;
+    if (!backdrop) return;
+    if (closeTimer !== null) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+      backdrop.removeAttribute('data-state');
+    }
+    if (isOpen) return;
     previouslyFocused = document.activeElement;
     isOpen = true;
+    backdrop.removeAttribute('data-state');
     backdrop.hidden = false;
     const focusables = getFocusable(modal);
     if (focusables[0]) {
@@ -131,10 +144,10 @@ export function createPortalModal({
     }
   }
 
-  function close() {
-    if (!backdrop || !isOpen) return;
-    isOpen = false;
+  function finishClose() {
+    if (!backdrop) return;
     backdrop.hidden = true;
+    backdrop.removeAttribute('data-state');
     if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
       previouslyFocused.focus();
     }
@@ -142,6 +155,24 @@ export function createPortalModal({
     if (typeof onClose === 'function') {
       onClose();
     }
+  }
+
+  function close() {
+    if (!backdrop || !isOpen) return;
+    isOpen = false;
+    if (closeTimer !== null) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+    if (isMotionOff()) {
+      finishClose();
+      return;
+    }
+    backdrop.setAttribute('data-state', 'closing');
+    closeTimer = setTimeout(() => {
+      closeTimer = null;
+      finishClose();
+    }, 150);
   }
 
   return {
@@ -154,6 +185,10 @@ export function createPortalModal({
       }
     },
     destroy() {
+      if (closeTimer !== null) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
       if (backdrop && backdrop.parentNode) {
         backdrop.parentNode.removeChild(backdrop);
       }
@@ -171,7 +206,48 @@ export function createToastManager({
 } = {}) {
   let stackEl = null;
   let seq = 0;
+  let isPaused = false;
+  let visibilityBound = false;
   const active = new Map();
+
+  function pauseEntry(entry) {
+    if (!entry || entry.closing || entry.timer === null) return;
+    clearTimeout(entry.timer);
+    entry.timer = null;
+    if (entry.startedAt !== null) {
+      entry.remainingMs = Math.max(0, entry.remainingMs - (Date.now() - entry.startedAt));
+      entry.startedAt = null;
+    }
+  }
+
+  function resumeEntry(entry) {
+    if (!entry || entry.closing || isPaused) return;
+    if (entry.timer !== null || !Number.isFinite(entry.remainingMs) || entry.remainingMs <= 0) return;
+    entry.startedAt = Date.now();
+    entry.timer = setTimeout(() => {
+      entry.timer = null;
+      dismiss(entry.id);
+    }, entry.remainingMs);
+  }
+
+  function pauseAll() {
+    if (isPaused) return;
+    isPaused = true;
+    for (const entry of active.values()) pauseEntry(entry);
+  }
+
+  function resumeAll() {
+    if (!isPaused) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    isPaused = false;
+    for (const entry of active.values()) resumeEntry(entry);
+  }
+
+  function onVisibilityChange() {
+    if (typeof document === 'undefined') return;
+    if (document.hidden) pauseAll();
+    else resumeAll();
+  }
 
   function ensureStack() {
     if (stackEl || typeof document === 'undefined') return;
@@ -180,19 +256,101 @@ export function createToastManager({
     stackEl.setAttribute('role', 'region');
     stackEl.setAttribute('aria-live', 'polite');
     stackEl.setAttribute('aria-label', 'Notifications');
+    stackEl.addEventListener('mouseenter', pauseAll);
+    stackEl.addEventListener('mouseleave', resumeAll);
+    stackEl.addEventListener('focusin', pauseAll);
+    stackEl.addEventListener('focusout', (event) => {
+      if (!stackEl || !stackEl.contains(event.relatedTarget)) {
+        resumeAll();
+      }
+    });
     document.body.appendChild(stackEl);
+    if (!visibilityBound) {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      visibilityBound = true;
+    }
   }
 
-  function dismiss(id) {
-    const entry = active.get(id);
-    if (!entry) return;
-    if (entry.timer) {
+  function attachSwipeDismiss(toastEl, id) {
+    let activePointerId = null;
+    let startX = 0;
+    let startTime = 0;
+    let dx = 0;
+
+    toastEl.addEventListener('pointerdown', (event) => {
+      if (activePointerId !== null) return;
+      if (event.target.closest('button')) return;
+      activePointerId = event.pointerId;
+      startX = event.clientX;
+      startTime = Date.now();
+      dx = 0;
+      toastEl.style.transition = 'none';
+      if (typeof toastEl.setPointerCapture === 'function') {
+        try { toastEl.setPointerCapture(event.pointerId); } catch { /* ignore */ }
+      }
+    });
+
+    toastEl.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== activePointerId) return;
+      dx = event.clientX - startX;
+      toastEl.style.transform = `translate3d(${Math.round(dx)}px, 0, 0)`;
+      toastEl.style.opacity = String(Math.max(0.25, 1 - Math.abs(dx) / 260));
+    });
+
+    function finishSwipe(event) {
+      if (event.pointerId !== activePointerId) return;
+      activePointerId = null;
+      const elapsed = Math.max(1, Date.now() - startTime);
+      const velocity = Math.abs(dx) / elapsed;
+      if (Math.abs(dx) >= 60 || velocity > 0.11) {
+        const dir = dx >= 0 ? 110 : -110;
+        toastEl.style.transition = 'transform 180ms var(--ease-out), opacity 180ms var(--ease-out)';
+        toastEl.style.transform = `translate3d(${dir}%, 0, 0)`;
+        toastEl.style.opacity = '0';
+        dismiss(id);
+      } else {
+        toastEl.style.transition = '';
+        toastEl.style.transform = '';
+        toastEl.style.opacity = '';
+      }
+    }
+
+    toastEl.addEventListener('pointerup', finishSwipe);
+    toastEl.addEventListener('pointercancel', finishSwipe);
+  }
+
+  function removeEntryNow(entry) {
+    if (entry.timer !== null) {
       clearTimeout(entry.timer);
+      entry.timer = null;
+    }
+    if (entry.exitTimer !== null) {
+      clearTimeout(entry.exitTimer);
+      entry.exitTimer = null;
     }
     if (entry.el && entry.el.parentNode) {
       entry.el.parentNode.removeChild(entry.el);
     }
-    active.delete(id);
+    active.delete(entry.id);
+  }
+
+  function dismiss(id, { immediate = false } = {}) {
+    const entry = active.get(id);
+    if (!entry) return;
+    if (entry.timer !== null) {
+      clearTimeout(entry.timer);
+      entry.timer = null;
+    }
+    if (immediate || isMotionOff()) {
+      removeEntryNow(entry);
+      return;
+    }
+    if (entry.closing) return;
+    entry.closing = true;
+    entry.el.setAttribute('data-state', 'closing');
+    entry.exitTimer = setTimeout(() => {
+      removeEntryNow(entry);
+    }, 185);
   }
 
   function show({
@@ -207,7 +365,7 @@ export function createToastManager({
 
     while (active.size >= maxVisible) {
       const oldestId = active.keys().next().value;
-      dismiss(oldestId);
+      dismiss(oldestId, { immediate: true });
     }
 
     const toastEl = document.createElement('div');
@@ -241,20 +399,26 @@ export function createToastManager({
     closeBtn.addEventListener('click', () => dismiss(id));
 
     toastEl.append(body, closeBtn);
+    attachSwipeDismiss(toastEl, id);
     stackEl.appendChild(toastEl);
 
-    let timer = null;
-    if (typeof duration === 'number' && duration > 0) {
-      timer = setTimeout(() => dismiss(id), duration);
-    }
-
-    active.set(id, { el: toastEl, timer });
+    const entry = {
+      id,
+      el: toastEl,
+      timer: null,
+      exitTimer: null,
+      closing: false,
+      startedAt: null,
+      remainingMs: typeof duration === 'number' && duration > 0 ? duration : 0,
+    };
+    active.set(id, entry);
+    resumeEntry(entry);
     return id;
   }
 
   function clear() {
     for (const id of Array.from(active.keys())) {
-      dismiss(id);
+      dismiss(id, { immediate: true });
     }
   }
 
@@ -262,8 +426,14 @@ export function createToastManager({
     show,
     dismiss,
     clear,
+    pauseAll,
+    resumeAll,
     destroy() {
       clear();
+      if (visibilityBound && typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        visibilityBound = false;
+      }
       if (stackEl && stackEl.parentNode) {
         stackEl.parentNode.removeChild(stackEl);
       }

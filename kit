@@ -17,6 +17,7 @@ Usage:
   ./kit stop                   Stop the detached showcase server
   ./kit status                 Report whether the showcase server is running
   ./kit check [args...]        Run repository invariant checks (craft-check)
+  ./kit quality [args...]      Run numeric complexity & slop quality report (craft-quality)
   ./kit test [args...]         Run the Node.js unit test suite (node --test)
   ./kit init <app> [options]   Scaffold a new standalone offline app (craft-init)
   ./kit help                   Show this help message
@@ -150,6 +151,7 @@ case "${cmd}" in
   stop) cmd_stop ;;
   status) cmd_status ;;
   check) exec node "${ROOT_DIR}/packages/harness/check-invariants.mjs" "${ROOT_DIR}" "$@" ;;
+  quality) exec node "${ROOT_DIR}/packages/harness/quality.mjs" "${ROOT_DIR}" "$@" ;;
   test)
     cd "${ROOT_DIR}"
     if [[ "$#" -eq 0 ]]; then
@@ -165,7 +167,7 @@ case "${cmd}" in
     if [[ "${has_test_path}" -eq 1 ]]; then
       exec node --test "$@"
     fi
-    exec node --test "$@" test/prefs.test.mjs test/studio-board.test.mjs test/trace-store.test.mjs test/check-invariants.test.mjs test/craft-init.test.mjs
+    exec node --test "$@" test/prefs.test.mjs test/studio-board.test.mjs test/trace-store.test.mjs test/check-invariants.test.mjs test/craft-init.test.mjs test/v03-primitives-quality.test.mjs
     ;;
   init) exec node "${ROOT_DIR}/packages/harness/bin/craft-init.mjs" "$@" ;;
   help|-h|--help) usage ;;

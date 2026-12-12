@@ -1,4 +1,4 @@
-/* @craft-kit/tokens — Preferences controller (Browser + Node compatible) */
+/* @craft-kit/tokens v0.3 — Preferences controller (Browser + Node compatible) */
 
 export const DEFAULT_PREFS = Object.freeze({
   theme: 'light',
@@ -6,9 +6,12 @@ export const DEFAULT_PREFS = Object.freeze({
   motion: 'on',
 });
 
+export const DENSITY_PROFILES = Object.freeze(['utility', 'vault', 'workspace']);
+export const SURFACE_MODES = Object.freeze(['prosumer', 'enterprise']);
+
 export const VALID_PREFS = Object.freeze({
   theme: Object.freeze(['light', 'dark', 'paper', 'charcoal']),
-  density: Object.freeze(['comfortable', 'compact']),
+  density: Object.freeze(['comfortable', 'compact', 'utility', 'vault', 'workspace']),
   motion: Object.freeze(['on', 'off']),
 });
 
@@ -17,6 +20,14 @@ const THEME_TOGGLE_PAIR = Object.freeze({
   dark: 'light',
   paper: 'charcoal',
   charcoal: 'paper',
+});
+
+const DENSITY_TOGGLE_PAIR = Object.freeze({
+  comfortable: 'compact',
+  compact: 'comfortable',
+  utility: 'vault',
+  vault: 'workspace',
+  workspace: 'utility',
 });
 
 function createMemoryStorage() {
@@ -66,7 +77,7 @@ function sanitizePrefs(candidate, fallback) {
   return next;
 }
 
-function applyRootAttributes(root, prefs) {
+function applyRootAttributes(root, prefs, surfaceMode) {
   if (!root) return;
   for (const key of Object.keys(VALID_PREFS)) {
     const value = prefs[key];
@@ -75,6 +86,14 @@ function applyRootAttributes(root, prefs) {
     }
     if (root.dataset && typeof root.dataset === 'object') {
       root.dataset[key] = value;
+    }
+  }
+  if (surfaceMode && SURFACE_MODES.includes(surfaceMode)) {
+    if (typeof root.setAttribute === 'function') {
+      root.setAttribute('data-surface-mode', surfaceMode);
+    }
+    if (root.dataset && typeof root.dataset === 'object') {
+      root.dataset.surfaceMode = surfaceMode;
     }
   }
 }
@@ -98,6 +117,7 @@ export function createPrefsController({
   storage = getDefaultStorage(),
   root = getDefaultRoot(),
   storageKey = 'craft-kit:prefs',
+  surfaceMode: initialSurfaceMode = null,
   onChange,
 } = {}) {
   const listeners = new Set();
@@ -106,6 +126,7 @@ export function createPrefsController({
   }
 
   let state = { ...DEFAULT_PREFS };
+  let surfaceMode = SURFACE_MODES.includes(initialSurfaceMode) ? initialSurfaceMode : null;
 
   if (storage && typeof storage.getItem === 'function') {
     try {
@@ -113,6 +134,9 @@ export function createPrefsController({
       if (raw) {
         const parsed = JSON.parse(raw);
         state = sanitizePrefs(parsed, DEFAULT_PREFS);
+        if (parsed && SURFACE_MODES.includes(parsed.surfaceMode)) {
+          surfaceMode = parsed.surfaceMode;
+        }
       }
     } catch {
       state = { ...DEFAULT_PREFS };
@@ -122,7 +146,8 @@ export function createPrefsController({
   function persist() {
     if (storage && typeof storage.setItem === 'function') {
       try {
-        storage.setItem(storageKey, JSON.stringify(state));
+        const payload = surfaceMode ? { ...state, surfaceMode } : state;
+        storage.setItem(storageKey, JSON.stringify(payload));
       } catch {
         // Ignore storage quota or serialization errors.
       }
@@ -130,7 +155,7 @@ export function createPrefsController({
   }
 
   function applyAndNotify(prev, notify = true) {
-    applyRootAttributes(root, state);
+    applyRootAttributes(root, state, surfaceMode);
     if (state.motion === 'off') {
       cancelDocumentAnimations(root);
     }
@@ -148,10 +173,32 @@ export function createPrefsController({
       return { ...state };
     },
 
+    getSurfaceMode() {
+      if (surfaceMode) return surfaceMode;
+      return state.theme === 'paper' || state.theme === 'charcoal' ? 'prosumer' : 'enterprise';
+    },
+
+    setSurfaceMode(mode) {
+      if (!SURFACE_MODES.includes(mode)) {
+        return this.getSurfaceMode();
+      }
+      const prev = { ...state };
+      const changed = surfaceMode !== mode;
+      surfaceMode = mode;
+      persist();
+      applyAndNotify(prev, changed);
+      return surfaceMode;
+    },
+
     set(partial) {
       const prev = { ...state };
       const next = sanitizePrefs(partial, state);
-      const changed = Object.keys(VALID_PREFS).some((k) => next[k] !== prev[k]);
+      let modeChanged = false;
+      if (partial && typeof partial === 'object' && SURFACE_MODES.includes(partial.surfaceMode)) {
+        modeChanged = surfaceMode !== partial.surfaceMode;
+        surfaceMode = partial.surfaceMode;
+      }
+      const changed = modeChanged || Object.keys(VALID_PREFS).some((k) => next[k] !== prev[k]);
       state = next;
       persist();
       applyAndNotify(prev, changed);
@@ -166,12 +213,16 @@ export function createPrefsController({
       if (key === 'theme' && THEME_TOGGLE_PAIR[state.theme]) {
         return this.set({ theme: THEME_TOGGLE_PAIR[state.theme] });
       }
+      if (key === 'density' && DENSITY_TOGGLE_PAIR[state.density]) {
+        return this.set({ density: DENSITY_TOGGLE_PAIR[state.density] });
+      }
       const idx = allowed.indexOf(state[key]);
       const nextValue = allowed[(idx + 1) % allowed.length];
       return this.set({ [key]: nextValue });
     },
 
     reset() {
+      surfaceMode = null;
       return this.set({ ...DEFAULT_PREFS });
     },
 

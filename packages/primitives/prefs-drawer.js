@@ -1,4 +1,4 @@
-/* @craft-kit/primitives — DialKit Preferences Drawer (340px right slide-over, focus-trapped, portalled) */
+/* @craft-kit/primitives v0.3 — DialKit Preferences Drawer (340px right slide-over, interruptible @starting-style) */
 
 function getFocusable(container) {
   if (!container) return [];
@@ -13,6 +13,11 @@ function getFocusable(container) {
   return Array.from(container.querySelectorAll(selector));
 }
 
+function isMotionOff() {
+  if (typeof document === 'undefined' || !document.documentElement) return true;
+  return document.documentElement.getAttribute('data-motion') === 'off';
+}
+
 export function createPrefsDrawer({
   prefs,
   title = 'Workspace Preferences',
@@ -20,17 +25,21 @@ export function createPrefsDrawer({
   extraControls = [],
 } = {}) {
   let isOpen = false;
+  let closeTimer = null;
   let previouslyFocused = null;
   let scrim = null;
   let drawer = null;
   let readoutEl = null;
   let unsubscribe = null;
-  const segmentedButtons = new Map();
+  const segmentedGroups = new Map();
 
   function readTokenSnapshot() {
     const current = prefs && typeof prefs.get === 'function'
       ? prefs.get()
       : { theme: 'light', density: 'comfortable', motion: 'on' };
+    const surfaceMode = prefs && typeof prefs.getSurfaceMode === 'function'
+      ? prefs.getSurfaceMode()
+      : 'enterprise';
 
     let rowH = '--';
     let cellPy = '--';
@@ -48,6 +57,7 @@ export function createPrefsDrawer({
       'data-theme': current.theme,
       'data-density': current.density,
       'data-motion': current.motion,
+      'surface-mode': surfaceMode,
     };
   }
 
@@ -56,10 +66,20 @@ export function createPrefsDrawer({
     const current = prefs && typeof prefs.get === 'function'
       ? prefs.get()
       : { theme: 'light', density: 'comfortable', motion: 'on' };
+    const surfaceMode = prefs && typeof prefs.getSurfaceMode === 'function'
+      ? prefs.getSurfaceMode()
+      : 'enterprise';
 
-    for (const [key, entries] of segmentedButtons.entries()) {
-      for (const { value, btn } of entries) {
-        btn.setAttribute('aria-pressed', current[key] === value ? 'true' : 'false');
+    for (const [key, groupInfo] of segmentedGroups.entries()) {
+      const activeVal = key === 'surfaceMode' ? surfaceMode : current[key];
+      let activeIdx = 0;
+      groupInfo.buttons.forEach(({ value, btn }, idx) => {
+        const pressed = activeVal === value;
+        btn.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+        if (pressed) activeIdx = idx;
+      });
+      if (!groupInfo.isGrid) {
+        groupInfo.seg.setAttribute('data-active-index', String(activeIdx));
       }
     }
 
@@ -84,10 +104,20 @@ export function createPrefsDrawer({
     lbl.className = 'ck-drawer-label';
     lbl.textContent = label;
 
+    const isGrid = options.length > 3;
     const seg = document.createElement('div');
-    seg.className = options.length > 2 ? 'ck-seg ck-seg-grid' : 'ck-seg';
+    seg.className = isGrid ? 'ck-seg ck-seg-grid' : 'ck-seg';
     seg.setAttribute('role', 'group');
     seg.setAttribute('aria-label', label);
+
+    if (!isGrid) {
+      seg.setAttribute('data-seg-count', String(options.length));
+      seg.setAttribute('data-active-index', '0');
+      const thumb = document.createElement('span');
+      thumb.className = 'ck-seg-thumb';
+      thumb.setAttribute('aria-hidden', 'true');
+      seg.appendChild(thumb);
+    }
 
     const buttons = [];
     for (const opt of options) {
@@ -99,7 +129,9 @@ export function createPrefsDrawer({
       btn.setAttribute('data-pref-value', opt.value);
       btn.setAttribute('aria-pressed', 'false');
       btn.addEventListener('click', () => {
-        if (prefs && typeof prefs.set === 'function') {
+        if (key === 'surfaceMode' && prefs && typeof prefs.setSurfaceMode === 'function') {
+          prefs.setSurfaceMode(opt.value);
+        } else if (prefs && typeof prefs.set === 'function') {
           prefs.set({ [key]: opt.value });
         }
         syncUi();
@@ -107,7 +139,7 @@ export function createPrefsDrawer({
       seg.appendChild(btn);
       buttons.push({ value: opt.value, btn });
     }
-    segmentedButtons.set(key, buttons);
+    segmentedGroups.set(key, { seg, isGrid, buttons });
     group.append(lbl, seg);
     return group;
   }
@@ -152,9 +184,16 @@ export function createPrefsDrawer({
         { value: 'paper', label: 'Paper' },
         { value: 'charcoal', label: 'Charcoal' },
       ]),
-      makeSegmentedGroup('density', 'Density', [
+      makeSegmentedGroup('density', 'Density Profile', [
         { value: 'comfortable', label: 'Comfortable' },
         { value: 'compact', label: 'Compact' },
+        { value: 'utility', label: 'Utility' },
+        { value: 'vault', label: 'Vault' },
+        { value: 'workspace', label: 'Workspace' },
+      ]),
+      makeSegmentedGroup('surfaceMode', 'Surface Mode', [
+        { value: 'prosumer', label: 'Prosumer' },
+        { value: 'enterprise', label: 'Enterprise' },
       ]),
       makeSegmentedGroup('motion', 'Motion', [
         { value: 'on', label: 'ON' },
@@ -259,9 +298,16 @@ export function createPrefsDrawer({
 
   function open() {
     ensureDom();
-    if (!scrim || isOpen) return;
+    if (!scrim) return;
+    if (closeTimer !== null) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+      scrim.removeAttribute('data-state');
+    }
+    if (isOpen) return;
     previouslyFocused = document.activeElement;
     isOpen = true;
+    scrim.removeAttribute('data-state');
     scrim.hidden = false;
     syncUi();
     const focusables = getFocusable(drawer);
@@ -270,14 +316,32 @@ export function createPrefsDrawer({
     }
   }
 
-  function close() {
-    if (!scrim || !isOpen) return;
-    isOpen = false;
+  function finishClose() {
+    if (!scrim) return;
     scrim.hidden = true;
+    scrim.removeAttribute('data-state');
     if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
       previouslyFocused.focus();
     }
     previouslyFocused = null;
+  }
+
+  function close() {
+    if (!scrim || !isOpen) return;
+    isOpen = false;
+    if (closeTimer !== null) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+    if (isMotionOff()) {
+      finishClose();
+      return;
+    }
+    scrim.setAttribute('data-state', 'closing');
+    closeTimer = setTimeout(() => {
+      closeTimer = null;
+      finishClose();
+    }, 185);
   }
 
   function toggle() {
@@ -303,6 +367,10 @@ export function createPrefsDrawer({
     close,
     toggle,
     destroy() {
+      if (closeTimer !== null) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
       if (typeof window !== 'undefined') {
         window.removeEventListener('keydown', onGlobalKeydown);
       }
@@ -313,7 +381,7 @@ export function createPrefsDrawer({
       if (scrim && scrim.parentNode) {
         scrim.parentNode.removeChild(scrim);
       }
-      segmentedButtons.clear();
+      segmentedGroups.clear();
       scrim = null;
       drawer = null;
       readoutEl = null;

@@ -1,6 +1,8 @@
 export {
   DEFAULT_PREFS,
   VALID_PREFS,
+  DENSITY_PROFILES,
+  SURFACE_MODES,
   createPrefsController,
   getDefaultStorage,
 } from './prefs.js';

@@ -1,4 +1,4 @@
-/* @craft-kit/tokens — Density scale and motion hard kill-switch */
+/* @craft-kit/tokens v0.3 — Density profiles (Comfortable, Compact, Utility, Vault, Workspace) & Motion controls */
 
 :root,
 [data-density="comfortable"] {
@@ -7,8 +7,11 @@
   --table-font: 13px;
   --row-h: 42px;
   --control-h: 32px;
-  --card-p: 16px;
-  --gap: 14px;
+  --card-p: 18px;
+  --gap: 16px;
+  --gutter: 28px;
+  --sidebar-w: 224px;
+  --content-max: 740px;
 }
 
 [data-density="compact"] {
@@ -19,6 +22,49 @@
   --control-h: 28px;
   --card-p: 11px;
   --gap: 8px;
+  --gutter: 20px;
+  --sidebar-w: 204px;
+  --content-max: 680px;
+}
+
+/* Anomaly-inspired named spatial profiles */
+[data-density="utility"] {
+  --cell-py: 10px;
+  --cell-px: 12px;
+  --table-font: 13px;
+  --row-h: 48px;
+  --control-h: 32px;
+  --card-p: 16px;
+  --gap: 14px;
+  --gutter: 32px;
+  --sidebar-w: 220px;
+  --content-max: 720px;
+}
+
+[data-density="vault"] {
+  --cell-py: 8px;
+  --cell-px: 10px;
+  --table-font: 12.5px;
+  --row-h: 40px;
+  --control-h: 30px;
+  --card-p: 14px;
+  --gap: 12px;
+  --gutter: 28px;
+  --sidebar-w: 208px;
+  --content-max: 640px;
+}
+
+[data-density="workspace"] {
+  --cell-py: 12px;
+  --cell-px: 14px;
+  --table-font: 13.5px;
+  --row-h: 52px;
+  --control-h: 34px;
+  --card-p: 20px;
+  --gap: 18px;
+  --gutter: 40px;
+  --sidebar-w: 236px;
+  --content-max: 780px;
 }
 
 /* Explicit density bindings so compact mode measurably tightens rows, cards, and controls */
@@ -65,16 +111,24 @@ table tbody tr {
   scroll-behavior: auto !important;
 }
 
-/* Respect OS reduced-motion preference unless user explicitly enables motion */
+/* OS reduced-motion: gentler opacity/color cues, zero spatial movement (not nuclear zero) */
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="on"]),
-  :root:not([data-motion="on"]) *,
-  :root:not([data-motion="on"]) *::before,
-  :root:not([data-motion="on"]) *::after {
+  :root:not([data-motion="on"]) {
+    --motion-shift: 0px;
+    --motion-scale-press: 1;
+    --motion-scale-enter: 1;
+    scroll-behavior: auto;
+  }
+
+  :root:not([data-motion="on"]) .ck-drawer,
+  :root:not([data-motion="on"]) .modal,
+  :root:not([data-motion="on"]) .ck-toast,
+  :root:not([data-motion="on"]) .ck-mark-popover {
+    transform: none !important;
+    transition: opacity 150ms ease !important;
+  }
+
+  :root:not([data-motion="on"]) .ck-live-dot {
     animation: none !important;
-    animation-duration: 0ms !important;
-    transition: none !important;
-    transition-duration: 0ms !important;
-    scroll-behavior: auto !important;
   }
 }

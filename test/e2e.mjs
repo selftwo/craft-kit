@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const rootDir = fileURLToPath(new URL('../', import.meta.url));
 const screenshotsDir = resolve(rootDir, process.env.CRAFT_KIT_SCREENSHOTS_DIR || 'docs/screenshots');
 const target = process.env.CRAFT_KIT_URL || 'http://127.0.0.1:8798';
-const viewports = [{ width: 1440, height: 900 }, { width: 1280, height: 720 }];
+const viewports = [{ width: 1440, height: 900 }, { width: 1280, height: 800 }];
 const largeShots = {
   initial: '01-showcase-1440-light.png',
   drawer: '03-compact-drawer-dark.png',
@@ -20,6 +20,9 @@ const largeShots = {
   paper: '06-editorial-paper.png',
   studio: '07-split-studio-popover.png',
   board: '08-spatial-board-canvas.png',
+  v03Paper: '09-v03-fine-dining-paper.png',
+  v03Decision: '10-v03-decision-confirm.png',
+  v03Charcoal: '11-v03-fine-dining-charcoal.png',
 };
 const report = { url: target, checks: [], screenshots: [] };
 
@@ -170,12 +173,14 @@ async function runViewport(browser, url, viewport) {
       assert.equal(await html.getAttribute(`data-${key}`), expected);
     };
 
-    await step('workbench loads in default light, comfortable, motion-on mode', async () => {
+    await step('workbench loads in default light, comfortable, motion-on mode and health reports v0.3.0', async () => {
       const response = await page.goto(url, { waitUntil: 'networkidle' });
       assert.equal(response?.status(), 200);
       await attribute('theme', 'light');
       await attribute('density', 'comfortable');
       await attribute('motion', 'on');
+      const healthJson = await page.evaluate(() => fetch('/api/health').then((r) => r.json()));
+      assert.equal(healthJson.version, '0.3.0');
     });
     await step('zero horizontal overflow at comfortable density', async () => {
       const dimensions = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
@@ -331,6 +336,79 @@ async function runViewport(browser, url, viewport) {
       assert.match(text, /--template reading-studio/);
       assert.match(text, /--template decision-hub/);
       await page.locator('#section-tabs [data-tab="all"]').click();
+    });
+
+    // v0.3 Fine-Dining Surfaces, DecisionCard + SettleGuard, ConfirmButton & Charcoal shots
+    await step('v0.3 DecisionCard separates Verified Facts from recessed Unverified well with SettleGuard, and ConfirmButton arms in place', async () => {
+      await page.locator('[data-theme-pick="paper"]').click();
+      await attribute('theme', 'paper');
+      // Restore comfortable density & motion on for clean v0.3 screenshots
+      await page.keyboard.press('Control+Shift+L');
+      await drawer.waitFor({ state: 'visible' });
+      await drawer.locator('[data-pref-key="density"][data-pref-value="comfortable"]').click();
+      await drawer.locator('[data-pref-key="motion"][data-pref-value="on"]').click();
+      await page.keyboard.press('Escape');
+      await drawer.waitFor({ state: 'hidden' });
+
+      if (shots.v03Paper) {
+        await page.evaluate(() => {
+          document.querySelectorAll('.ck-toast-dismiss').forEach((b) => b.click());
+          window.scrollTo(0, 0);
+        });
+        await delay(220);
+        await screenshot(page, shots.v03Paper);
+      }
+
+      const trustSection = page.getByTestId('trust-section');
+      const decisionCard = trustSection.locator('.ck-decision-card');
+      await decisionCard.locator('[data-zone="verified"]').waitFor({ state: 'visible' });
+      await decisionCard.locator('[data-zone="unverified"]').waitFor({ state: 'visible' });
+      const unverifiedTag = await decisionCard.locator('.ck-unverified-tag').textContent();
+      assert.equal(unverifiedTag.trim(), 'Unverified');
+
+      // Scroll trust-section into view first so SettleGuard click executes inside the 600ms window
+      await page.evaluate(() => document.getElementById('trust-section').scrollIntoView({ block: 'start' }));
+      await page.getByTestId('rearm-settle-btn').click();
+      const approveBtn = decisionCard.locator('[data-decision-action="approve"]');
+      assert.equal(await approveBtn.getAttribute('data-settling'), 'true');
+      await approveBtn.evaluate((el) => el.click());
+      assert.equal(await decisionCard.getAttribute('data-decision-state'), 'pending');
+
+      // Arm ConfirmButton in place (1st click arms)
+      const confirmBtn = trustSection.locator('.ck-confirm-btn').first();
+      await confirmBtn.click();
+      assert.equal(await confirmBtn.getAttribute('data-confirm-state'), 'armed');
+
+      // Wait for SettleGuard to clear
+      await decisionCard.and(page.locator('[data-settled="true"]')).waitFor({ state: 'attached' });
+      if (shots.v03Decision) {
+        await page.evaluate(() => {
+          document.querySelectorAll('.ck-toast-dismiss').forEach((b) => b.click());
+          document.getElementById('trust-section').scrollIntoView({ block: 'start' });
+        });
+        await delay(220);
+        await screenshot(page, shots.v03Decision);
+      }
+
+      // 2nd click confirms in place; approve clears decision
+      await confirmBtn.click();
+      assert.equal(await confirmBtn.getAttribute('data-confirm-state'), 'idle');
+      await approveBtn.click();
+      assert.equal(await decisionCard.getAttribute('data-decision-state'), 'approved');
+
+      // Switch to Warm Charcoal fine-dining theme & verify 0px overflow
+      await page.locator('[data-theme-pick="charcoal"]').click();
+      await attribute('theme', 'charcoal');
+      const charcoalOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      assert.ok(charcoalOverflow <= 0, `Charcoal overflow: ${charcoalOverflow}`);
+      if (shots.v03Charcoal) {
+        await page.evaluate(() => {
+          document.querySelectorAll('.ck-toast-dismiss').forEach((b) => b.click());
+          window.scrollTo(0, 0);
+        });
+        await delay(220);
+        await screenshot(page, shots.v03Charcoal);
+      }
     });
   } catch (error) {
     if (!setup || report.checks.at(-1)?.ok !== false) {

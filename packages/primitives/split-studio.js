@@ -38,58 +38,13 @@ function matchCase(source, replacement) {
 }
 
 export const EDITORIAL_RULES = Object.freeze([
-  // Red: vague, bureaucratic, or hedging language
-  {
-    tone: 'red',
-    category: 'Jargon',
-    pattern: /\bleverage\b/gi,
-    suggestion: 'use',
-    reason: 'Prefer plain verbs over corporate jargon.',
-  },
-  {
-    tone: 'red',
-    category: 'Jargon',
-    pattern: /\butilize\b/gi,
-    suggestion: 'use',
-    reason: 'Replace inflated diction with direct language.',
-  },
-  {
-    tone: 'red',
-    category: 'Wordiness',
-    pattern: /\bin order to\b/gi,
-    suggestion: 'to',
-    reason: 'Tighten connective phrases.',
-  },
-  {
-    tone: 'red',
-    category: 'Hedge',
-    pattern: /\b(?:basically|actually|arguably|kind of|sort of|really|very)\b/gi,
-    suggestion: '',
-    reason: 'Cut qualifier hedges that dilute the claim.',
-  },
-  {
-    tone: 'red',
-    category: 'Vague',
-    pattern: /\b(?:a number of|various|synergy|synergies)\b/gi,
-    suggestion: 'specific',
-    reason: 'Name the concrete count or mechanism.',
-  },
-  // Blue: evidence, metrics, budgets, dates, and citations
-  {
-    tone: 'blue',
-    category: 'Evidence',
-    pattern: /(?:[$€£]\d+(?:[.,]\d+)?[KMBkmb]?|\b\d+(?:\.\d+)?(?:\s?%|\s?(?:ms|px|KB|MB|ch|x|days?|weeks?|hours?)\b)|\bQ[1-4]\s?20\d{2}\b|\[\d+\])/g,
-    suggestion: null,
-    reason: 'Quantitative claim or citation — verify against primary source.',
-  },
-  // Amber: decisions, actions, risks, obligations, open questions
-  {
-    tone: 'amber',
-    category: 'Decision',
-    pattern: /\b(?:must|shall|recommend|approve|deadline|owner|blocked|trade-off|risk|TBD|TODO)\b/gi,
-    suggestion: null,
-    reason: 'Actionable commitment or open decision — confirm owner and date.',
-  },
+  { tone: 'red', category: 'Jargon', pattern: /\bleverage\b/gi, suggestion: 'use', reason: 'Prefer plain verbs over corporate jargon.' },
+  { tone: 'red', category: 'Jargon', pattern: /\butilize\b/gi, suggestion: 'use', reason: 'Replace inflated diction with direct language.' },
+  { tone: 'red', category: 'Wordiness', pattern: /\bin order to\b/gi, suggestion: 'to', reason: 'Tighten connective phrases.' },
+  { tone: 'red', category: 'Hedge', pattern: /\b(?:basically|actually|arguably|kind of|sort of|really|very)\b/gi, suggestion: '', reason: 'Cut qualifier hedges that dilute the claim.' },
+  { tone: 'red', category: 'Vague', pattern: /\b(?:a number of|various|synergy|synergies)\b/gi, suggestion: 'specific', reason: 'Name the concrete count or mechanism.' },
+  { tone: 'blue', category: 'Evidence', pattern: /(?:[$€£]\d+(?:[.,]\d+)?[KMBkmb]?|\b\d+(?:\.\d+)?(?:\s?%|\s?(?:ms|px|KB|MB|ch|x|days?|weeks?|hours?)\b)|\bQ[1-4]\s?20\d{2}\b|\[\d+\])/g, suggestion: null, reason: 'Quantitative claim or citation — verify against primary source.' },
+  { tone: 'amber', category: 'Decision', pattern: /\b(?:must|shall|recommend|approve|deadline|owner|blocked|trade-off|risk|TBD|TODO)\b/gi, suggestion: null, reason: 'Actionable commitment or open decision — confirm owner and date.' },
 ]);
 
 export function highlightMarks(text, rules = EDITORIAL_RULES) {
@@ -254,6 +209,13 @@ export function renderDiffHtml(ops = []) {
     .join('');
 }
 
+const WORD_PLURAL = new Intl.PluralRules('en');
+
+export function formatWordCount(count) {
+  const n = Number(count) || 0;
+  return `${n} ${WORD_PLURAL.select(n) === 'one' ? 'word' : 'words'}`;
+}
+
 function countWords(text) {
   const clean = String(text ?? '').trim();
   return clean ? clean.split(/\s+/).length : 0;
@@ -289,6 +251,7 @@ export function createSplitStudio({
   let paneMode = ['split', 'read', 'write'].includes(saved?.paneMode) ? saved.paneMode : 'split';
   let lensMode = ['marks', 'diff'].includes(saved?.lensMode) ? saved.lensMode : 'marks';
   let activeMarkId = null;
+  let popoverOriginX = 24;
 
   function persist() {
     try {
@@ -417,6 +380,11 @@ export function createSplitStudio({
       el.textContent = text.slice(m.start, m.end);
       const openMark = (e) => {
         e.stopPropagation();
+        if (typeof el.getBoundingClientRect === 'function' && el.parentElement) {
+          const markRect = el.getBoundingClientRect();
+          const parentRect = el.parentElement.getBoundingClientRect();
+          popoverOriginX = Math.max(12, Math.round(markRect.left - parentRect.left + markRect.width / 2));
+        }
         activeMarkId = activeMarkId === m.id ? null : m.id;
         render();
       };
@@ -459,11 +427,18 @@ export function createSplitStudio({
     paneSeg.className = 'ck-seg';
     paneSeg.setAttribute('role', 'group');
     paneSeg.setAttribute('aria-label', 'Workspace layout');
-    for (const opt of [
+    const paneOpts = [
       { id: 'read', label: 'Read Only' },
       { id: 'split', label: 'Split Studio' },
       { id: 'write', label: 'Write Only' },
-    ]) {
+    ];
+    paneSeg.setAttribute('data-seg-count', String(paneOpts.length));
+    paneSeg.setAttribute('data-active-index', String(Math.max(0, paneOpts.findIndex((o) => o.id === paneMode))));
+    const paneThumb = document.createElement('span');
+    paneThumb.className = 'ck-seg-thumb';
+    paneThumb.setAttribute('aria-hidden', 'true');
+    paneSeg.appendChild(paneThumb);
+    for (const opt of paneOpts) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ck-seg-btn';
@@ -480,7 +455,7 @@ export function createSplitStudio({
       `<span class="ck-mark-pill" data-tone="red">Red ${counts.red}</span>` +
       `<span class="ck-mark-pill" data-tone="blue">Blue ${counts.blue}</span>` +
       `<span class="ck-mark-pill" data-tone="amber">Amber ${counts.amber}</span>` +
-      `<span class="badge tnum">${countWords(currentDraft)} words</span>`;
+      `<span class="badge tnum">${formatWordCount(countWords(currentDraft))}</span>`;
 
     const actions = document.createElement('div');
     actions.className = 'ck-studio-actions';
@@ -489,10 +464,17 @@ export function createSplitStudio({
     lensSeg.className = 'ck-seg';
     lensSeg.setAttribute('role', 'group');
     lensSeg.setAttribute('aria-label', 'Editorial lens');
-    for (const opt of [
+    const lensOpts = [
       { id: 'marks', label: 'Marks Lens' },
       { id: 'diff', label: `Word Diff (+${diff.stats.added}/-${diff.stats.removed})` },
-    ]) {
+    ];
+    lensSeg.setAttribute('data-seg-count', String(lensOpts.length));
+    lensSeg.setAttribute('data-active-index', lensMode === 'diff' ? '1' : '0');
+    const lensThumb = document.createElement('span');
+    lensThumb.className = 'ck-seg-thumb';
+    lensThumb.setAttribute('aria-hidden', 'true');
+    lensSeg.appendChild(lensThumb);
+    for (const opt of lensOpts) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ck-seg-btn';
@@ -683,7 +665,7 @@ export function createSplitStudio({
         `<span class="ck-mark-pill" data-tone="red">Red ${liveCounts.red}</span>` +
         `<span class="ck-mark-pill" data-tone="blue">Blue ${liveCounts.blue}</span>` +
         `<span class="ck-mark-pill" data-tone="amber">Amber ${liveCounts.amber}</span>` +
-        `<span class="badge tnum">${countWords(currentDraft)} words</span>`;
+        `<span class="badge tnum">${formatWordCount(countWords(currentDraft))}</span>`;
       const diffBtn = lensSeg.querySelector('[data-lens-mode="diff"]');
       if (diffBtn) diffBtn.textContent = `Word Diff (+${liveDiff.stats.added}/-${liveDiff.stats.removed})`;
 
@@ -708,6 +690,7 @@ export function createSplitStudio({
       pop.setAttribute('role', 'dialog');
       pop.setAttribute('aria-label', 'Editorial suggestion');
       pop.setAttribute('data-tone', activeMark.tone);
+      pop.style.setProperty('--popover-origin', `${popoverOriginX}px top`);
 
       const popHead = document.createElement('div');
       popHead.className = 'ck-mark-popover-head';

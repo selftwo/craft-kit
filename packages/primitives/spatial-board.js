@@ -1,4 +1,4 @@
-/* @craft-kit/primitives — Reusable Lanes | Spatial Canvas Drag-and-Drop Pinboard */
+/* @craft-kit/primitives v0.3 — Lanes | Spatial Canvas Pinboard (compositor translate3d + rubber-band drag) */
 
 export const CARD_KINDS = Object.freeze(['prose', 'quote', 'question', 'figure']);
 export const CARD_STAGES = Object.freeze(['idea', 'sketched', 'final']);
@@ -6,6 +6,11 @@ export const CARD_STAGES = Object.freeze(['idea', 'sketched', 'final']);
 export function nextCardStage(stage) {
   const idx = CARD_STAGES.indexOf(stage);
   return CARD_STAGES[(idx + 1 + CARD_STAGES.length) % CARD_STAGES.length];
+}
+
+export function rubberband(over, dim, c = 0.55) {
+  if (!Number.isFinite(over) || !Number.isFinite(dim) || dim <= 0) return 0;
+  return (over * dim * c) / (dim + c * Math.abs(over));
 }
 
 function getStorage(customStorage) {
@@ -184,6 +189,12 @@ const STAGE_LABELS = Object.freeze({
   final: 'Final',
 });
 
+function setTranslate(el, x, y, lifting = false) {
+  el.style.transform = lifting
+    ? `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) scale(1.015)`
+    : `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+}
+
 export function createSpatialBoard({
   container,
   cards = [],
@@ -218,40 +229,77 @@ export function createSpatialBoard({
     }
   }
 
-  function attachSpatialDrag(el, canvasEl, onDrop) {
+  function attachSpatialDrag(el, canvasEl, initialPos, onDrop) {
+    let posX = initialPos.x;
+    let posY = initialPos.y;
+    let activePointerId = null;
+
     el.addEventListener('pointerdown', (event) => {
+      if (activePointerId !== null) return;
+      if (event.button !== undefined && event.button !== 0) return;
       if (event.target.closest('button, input, select, textarea')) return;
       event.preventDefault();
+
+      activePointerId = event.pointerId;
+      // Cache geometry once on pointerdown — zero layout reads inside pointermove
       const canvasRect = canvasEl.getBoundingClientRect();
       const elRect = el.getBoundingClientRect();
+      const canvasW = Math.max(1, canvasEl.clientWidth || canvasRect.width);
+      const canvasH = Math.max(1, canvasEl.clientHeight || canvasRect.height);
+      const maxX = Math.max(8, canvasW - el.offsetWidth - 8);
+      const maxY = Math.max(8, canvasH - el.offsetHeight - 8);
       const offsetX = event.clientX - elRect.left;
       const offsetY = event.clientY - elRect.top;
+
+      let clampedX = posX;
+      let clampedY = posY;
+
+      el.style.transition = 'none';
       el.setAttribute('data-dragging', 'true');
+      setTranslate(el, posX, posY, true);
       if (typeof el.setPointerCapture === 'function') {
         try { el.setPointerCapture(event.pointerId); } catch { /* ignore */ }
       }
 
-      let lastX = elRect.left - canvasRect.left;
-      let lastY = elRect.top - canvasRect.top;
-
       function onMove(moveEvent) {
-        const maxX = Math.max(8, canvasEl.clientWidth - el.offsetWidth - 8);
-        const maxY = Math.max(8, canvasEl.clientHeight - el.offsetHeight - 8);
-        lastX = Math.min(maxX, Math.max(8, moveEvent.clientX - canvasRect.left - offsetX));
-        lastY = Math.min(maxY, Math.max(8, moveEvent.clientY - canvasRect.top - offsetY));
-        el.style.left = `${Math.round(lastX)}px`;
-        el.style.top = `${Math.round(lastY)}px`;
+        if (moveEvent.pointerId !== activePointerId) return;
+        const rawX = moveEvent.clientX - canvasRect.left - offsetX;
+        const rawY = moveEvent.clientY - canvasRect.top - offsetY;
+
+        let displayX = rawX;
+        if (rawX < 8) displayX = 8 - rubberband(8 - rawX, canvasW);
+        else if (rawX > maxX) displayX = maxX + rubberband(rawX - maxX, canvasW);
+
+        let displayY = rawY;
+        if (rawY < 8) displayY = 8 - rubberband(8 - rawY, canvasH);
+        else if (rawY > maxY) displayY = maxY + rubberband(rawY - maxY, canvasH);
+
+        clampedX = Math.min(maxX, Math.max(8, rawX));
+        clampedY = Math.min(maxY, Math.max(8, rawY));
+        setTranslate(el, displayX, displayY, true);
       }
 
-      function onUp() {
+      function finish(endEvent) {
+        if (endEvent && endEvent.pointerId !== activePointerId) return;
+        activePointerId = null;
         el.removeAttribute('data-dragging');
         window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        onDrop({ x: Math.round(lastX), y: Math.round(lastY) });
+        window.removeEventListener('pointerup', finish);
+        window.removeEventListener('pointercancel', finish);
+
+        posX = Math.round(clampedX);
+        posY = Math.round(clampedY);
+        el.style.transition = 'transform 220ms var(--ease-out)';
+        setTranslate(el, posX, posY, false);
+
+        const coordEl = el.querySelector('.ck-board-coord');
+        if (coordEl) coordEl.textContent = `${posX}, ${posY}`;
+        onDrop({ x: posX, y: posY });
       }
 
       window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointerup', finish);
+      window.addEventListener('pointercancel', finish);
     });
   }
 
@@ -263,9 +311,8 @@ export function createSpatialBoard({
     el.setAttribute('data-stage', card.stage);
 
     if (inCanvas) {
-      el.style.left = `${card.x}px`;
-      el.style.top = `${card.y}px`;
-      attachSpatialDrag(el, canvasEl, ({ x, y }) => {
+      setTranslate(el, card.x, card.y, false);
+      attachSpatialDrag(el, canvasEl, { x: card.x, y: card.y }, ({ x, y }) => {
         board.moveCard(card.id, { x, y });
         notify();
       });
@@ -362,6 +409,12 @@ export function createSpatialBoard({
     modeSeg.className = 'ck-seg';
     modeSeg.setAttribute('role', 'group');
     modeSeg.setAttribute('aria-label', 'Board view mode');
+    modeSeg.setAttribute('data-seg-count', '2');
+    modeSeg.setAttribute('data-active-index', state.viewMode === 'canvas' ? '1' : '0');
+    const modeThumb = document.createElement('span');
+    modeThumb.className = 'ck-seg-thumb';
+    modeThumb.setAttribute('aria-hidden', 'true');
+    modeSeg.appendChild(modeThumb);
     for (const opt of [
       { id: 'lanes', label: 'Lanes' },
       { id: 'canvas', label: 'Spatial Canvas' },
@@ -436,7 +489,6 @@ export function createSpatialBoard({
     bar.append(modeSeg, filterGroup, barActions);
     root.appendChild(bar);
 
-    // Quick composer
     if (composerOpen) {
       const form = document.createElement('form');
       form.className = 'ck-composer ck-board-composer';
@@ -492,7 +544,6 @@ export function createSpatialBoard({
       root.appendChild(form);
     }
 
-    // Body: Lanes OR Spatial Canvas
     if (state.viewMode === 'lanes') {
       const lanes = document.createElement('div');
       lanes.className = 'ck-board-lanes';
@@ -552,8 +603,7 @@ export function createSpatialBoard({
         const headerEl = document.createElement('div');
         headerEl.className = 'ck-board-section';
         headerEl.setAttribute('data-section-id', sec.id);
-        headerEl.style.left = `${sec.x}px`;
-        headerEl.style.top = `${sec.y}px`;
+        setTranslate(headerEl, sec.x, sec.y, false);
 
         const label = document.createElement('span');
         label.className = 'ck-board-section-label';
@@ -571,7 +621,7 @@ export function createSpatialBoard({
         });
 
         headerEl.append(label, rmBtn);
-        attachSpatialDrag(headerEl, canvas, ({ x, y }) => {
+        attachSpatialDrag(headerEl, canvas, { x: sec.x, y: sec.y }, ({ x, y }) => {
           board.moveSection(sec.id, { x, y });
           notify();
         });
